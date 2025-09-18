@@ -3,3 +3,5 @@ https://en.wikipedia.org/wiki/Internet_Control_Message_Protocol
 https://gursimarsm.medium.com/customizing-icmp-payload-in-ping-command-7c4486f4a1be
 
 https://www.binarytides.com/raw-sockets-c-code-linux/
+
+https://wiki.openssl.org/index.php/EVP_Symmetric_Encryption_and_Decryption
