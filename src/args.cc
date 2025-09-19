@@ -17,7 +17,7 @@
  * -l : pokud je program spuštěn s tímto parametrem, jedná se o server, který naslouchá příchozím ICMP zprávám a ukládá soubor do stejného adresáře, kde byl spuštěn.
  t -h : dodatečné přidáno, zobrazí help zprávu uživateli
 */
-struct ParsedArgs parse_args(int argc, char **argv)
+[[nodiscard]] struct ParsedArgs parse_args(int argc, char **argv)
 {
     struct ParsedArgs args{};
     
@@ -29,18 +29,16 @@ struct ParsedArgs parse_args(int argc, char **argv)
                 std::cout << "-r flag expects argument of 'filepath'";
                 exit(EXIT_SUCCESS);
             }
-            else {
-                std::filesystem::path file_to_send{ std::string(argv[i]) };
-                if (!std::filesystem::exists(file_to_send)) {
-                    std::cerr << "Please provide a path to an existing file\n";
-                    exit(EXIT_FAILURE);
-                }
-                else if (!std::filesystem::is_regular_file(file_to_send)) {
-                    std::cerr << "Please provide a normal file\n";
-                    exit(EXIT_FAILURE);
-                }
-                args.filepath_to_send = std::filesystem::path(std::string(argv[i]));
+            std::filesystem::path file_to_send{ std::string(argv[i]) };
+            if (!std::filesystem::exists(file_to_send)) {
+                std::cerr << "Please provide a path to an existing file\n";
+                exit(EXIT_FAILURE);
             }
+            if (!std::filesystem::is_regular_file(file_to_send)) {
+                std::cerr << "Please provide a normal file\n";
+                exit(EXIT_FAILURE);
+            }
+            args.filepath_to_send = std::filesystem::path(std::string(argv[i]));
         }
 
         else if (std::string_view(argv[i]) == "-s") {
@@ -49,9 +47,7 @@ struct ParsedArgs parse_args(int argc, char **argv)
                 std::cout << "-s flag expects argument of 'ip_address' or 'hostname'\n" ;
                 exit(EXIT_SUCCESS);
             }
-            else {
-                args.hostname = std::string(argv[i]);
-            }
+            args.hostname = std::string(argv[i]);
         }
         
         else if (std::string_view(argv[i]) == "-l") {
