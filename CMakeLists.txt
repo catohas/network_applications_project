@@ -14,6 +14,7 @@ file(GLOB_RECURSE ISA_PROJECT_SRC
 find_package(OpenSSL REQUIRED)
 
 add_executable(isa_project_main ${ISA_PROJECT_SRC})
+target_sources(isa_project_main PRIVATE ${ISA_PROJECT_SRC})
 set_target_properties(isa_project_main PROPERTIES OUTPUT_NAME "secret")
 
 target_compile_definitions(isa_project_main PRIVATE
