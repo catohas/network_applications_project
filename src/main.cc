@@ -19,22 +19,9 @@
 #include <unistd.h>
 
 #include "args.hpp"
-#include "defines.hpp"
 #include "icmp_socket.hpp"
-
-namespace {
-    constexpr std::size_t icmp_payload_size{ MAX_PACKET_SIZE - IP_HEADER_SIZE - sizeof(struct icmphdr) };
-}
-
-struct PingPacket
-{
-    struct icmphdr header;
-    std::byte payload[icmp_payload_size];
-};
-
-namespace {
-    constexpr std::size_t icmp_response_size{ IP_HEADER_SIZE + sizeof(struct PingPacket) };
-}
+#include "logger.hpp"
+#include "defines.hpp"
 
 int main(const int argc, char **argv)
 {
@@ -45,13 +32,23 @@ int main(const int argc, char **argv)
 
     struct ParsedArgs args{ parse_args(argc, argv) };
 
-    /*
-    std::cout << args.filepath_to_send << '\n';
-    std::cout << args.hostname << '\n';
-    std::cout << args.is_listening_server << '\n';
-    std::cout << args.should_show_help_message << '\n';
-    exit(EXIT_SUCCESS);
-    */
+    if (args.should_show_help_message) {
+        std::cout << R"(Spuštění aplikace:
+secret -r -s <ip|hostname> [-l]
+-r : specifikace souboru pro přenos, může být zadán i s cestou (např. secret -r ../test.file)
+-s <ip|hostname> : ip adresa/hostname na kterou se má soubor zaslat
+-l : pokud je program spuštěn s tímto parametrem, jedná se o server, který naslouchá příchozím ICMP zprávám a ukládá soubor do stejného adresáře, kde byl spuštěn.)" << '\n';
+    }
+
+    if (args.hostname.empty()) {
+        std::cout << "Please provide -s <hostname> flag\n";
+        exit(EXIT_SUCCESS);
+    }
+
+    class ICMPSocket icmp_socket{ args.hostname };
+    for (int i { 0 }; i < 4; ++i) {
+        icmp_socket.ping(args.hostname);
+    }
     
     // next up try to send ping
     // parse file
