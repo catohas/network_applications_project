@@ -1,1 +1,10 @@
 - [ ] help message and help flag handling
+- [ ] add noexcept to appropriate methods
+- [ ] remove unnecessary header imports
+- [ ] get rid of std::format, probably a good idea
+- [ ] split up private/public implementations of icmp_socket into different files
+- [ ] pid % 65535
+- ipv6 differences:
+- different icmp code/type
+- different checksum
+- different ip header, 40 bytes instead of 20
