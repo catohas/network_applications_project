@@ -5,7 +5,10 @@
  * Desc: Hostname to IP resolver
 */
 
+#include <iostream>
 #include <string>
+#include <format>
+#include <memory>
 #include <cstdlib>
 #include <cstring>
 
@@ -13,14 +16,16 @@
 #include <netdb.h>
 
 #include "resolve.hpp"
+#include "logger.hpp"
+#include "icmp_socket.hpp"
 
-[[nodiscard]] struct ResolvedHostname resolve_hostname(const std::string& hostname)
+//[[nodiscard]] struct ResolvedHostname ICMPSocket::resolve_hostname(const std::string& hostname)
+void ICMPSocket::resolve_hostname(const std::string& hostname)
 {
     int status;
     struct addrinfo hints{};
     struct addrinfo *servinfo{};
     const struct addrinfo *p{};
-    char ipstr[INET6_ADDRSTRLEN];
 
     std::memset(&hints, 0, sizeof(hints));
     hints.ai_family = AF_UNSPEC;
@@ -31,34 +36,78 @@
         exit(EXIT_FAILURE);
     }
 
+    char ipstr[INET6_ADDRSTRLEN];
+    
+    /*
     struct ResolvedHostname result = {
-        .ipver = IPVersion::Unknown,
-        .ipv4_address = 0,
+        .ipver = IPVersion::Unresolved,
+        .ipv4_address = {},
+        .ipv4_sockaddr = {},
         .ipstr = "",
         .original_hostname = hostname
     };
+    */
+
+    bool resolved{ false };
 
     for (p = servinfo; p != nullptr; p = p->ai_next) {
+        
+        const void *addr{ nullptr };
 
         if (p->ai_family == AF_INET) {
+            
             // IPv4
-            const struct sockaddr_in* ipv4 = reinterpret_cast<struct sockaddr_in*>(p->ai_addr);
-            inet_ntop(p->ai_family, &ipv4->sin_addr, ipstr, sizeof(ipstr));
+            auto *ipv4_sockaddr = reinterpret_cast<struct sockaddr_in*>(p->ai_addr);
+            addr = reinterpret_cast<void*>(&ipv4_sockaddr->sin_addr);
+                
+            //inet_ntop(p->ai_family, &ipv4_sockaddr->sin_addr, ipstr, sizeof(ipstr));
+
+            /*
             result.ipver = IPVersion::V4;
-            result.ipv4_address = ipv4->sin_addr;
+            result.ipv4_address = ipv4_sockaddr->sin_addr;
+            result.ipv4_sockaddr = *ipv4_sockaddr;
             result.ipstr = std::string(ipstr);
+            */
+            
+            m_sockaddr.ss_family = AF_INET;
+            std::memcpy(&m_sockaddr, ipv4_sockaddr, sizeof(struct sockaddr_in));
+            resolved = true;
+            LOG_INFO("Resolved to IPv4");
         }
-        else {
+        else if (p->ai_family == AF_INET6) {
+            
             // IPv6
-            const struct sockaddr_in6* ipv6 = reinterpret_cast<struct sockaddr_in6*>(p->ai_addr);
-            inet_ntop(p->ai_family, &ipv6->sin6_addr, ipstr, sizeof(ipstr));
+            auto *ipv6_sockaddr = reinterpret_cast<struct sockaddr_in6*>(p->ai_addr);
+            addr = reinterpret_cast<void*>(&ipv6_sockaddr->sin6_addr);
+            
+            //inet_ntop(p->ai_family, &ipv6_sockaddr->sin6_addr, ipstr, sizeof(ipstr));
+            
+            /*
             result.ipver = IPVersion::V6;
-            result.ipv6_address = ipv6->sin6_addr;
+            result.ipv6_address = ipv6_sockaddr->sin6_addr;
+            result.ipv6_sockaddr = *ipv6_sockaddr;
             result.ipstr = std::string(ipstr);
+            */
+            m_sockaddr.ss_family = AF_INET6;
+            std::memcpy(&m_sockaddr, ipv6_sockaddr, sizeof(struct sockaddr_in6));
+            resolved = true;
+            LOG_INFO("Resolved to IPv6");
+        }
+
+        if (addr) {
+            inet_ntop(p->ai_family, addr, ipstr, sizeof(ipstr));
+            m_name = std::string(ipstr);
+            LOG_INFO(std::format("Set m_name to {}", m_name));
+            break;
         }
         
     }
 
     freeaddrinfo(servinfo);
-    return result;
+
+    if (!resolved) {
+        throw std::runtime_error(std::format("Failed to resolve: '{}'", hostname));
+    }
+    
+    //return result;
 }
