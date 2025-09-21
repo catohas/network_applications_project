@@ -7,4 +7,4 @@
 
 #pragma once
 
-enum class IPVersion { Unknown, V4, V6 };
+enum class IPVersion { Unresolved, V4, V6 };
