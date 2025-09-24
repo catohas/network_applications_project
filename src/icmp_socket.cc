@@ -8,7 +8,6 @@
 #include <iostream>
 #include <fstream>
 #include <vector>
-#include <format>
 #include <chrono>
 #include <cstring>
 #include <cerrno>
@@ -46,12 +45,12 @@ ICMPSocket::ICMPSocket(const std::string& hostname) : m_sockfd{ -1 }, m_sequence
         std::cerr << "Failed to create socket (raw socket requires root)\n";
         exit(EXIT_FAILURE);
     }
-    
-    LOG_INFO(std::format("Created socket, sockfd: {}", m_sockfd));
+
+    LOG_INFO(simple_format("Created socket, sockfd: ", m_sockfd));
 }
 
 /*
- uint16_t icmp_checksum(const void *buf, size_t len) {
+ std::uint16_t icmp_checksum(const void *buf, size_t len) {
     const uint16_t *data = buf;
     uint32_t sum = 0;
     while (len > 1) {
@@ -63,11 +62,11 @@ ICMPSocket::ICMPSocket(const std::string& hostname) : m_sockfd{ -1 }, m_sequence
     }
     // fold 32-bit sum to 16 bits
     while (sum >> 16) sum = (sum & 0xFFFF) + (sum >> 16);
-    return (uint16_t)~sum;
+    return (std::uint16_t)~sum;
 }
 */
 
-[[nodiscard]] uint16_t ICMPSocket::calculate_v4_checksum(const struct PingPacket& packet)
+/*[[nodiscard]] std::uint16_t ICMPSocket::calculate_v4_checksum(const struct PingPacket& packet)
 {
     auto *view{ reinterpret_cast<const unsigned short *>(&packet) };
     auto size{ sizeof(struct PingPacket) };
@@ -76,27 +75,65 @@ ICMPSocket::ICMPSocket(const std::string& hostname) : m_sockfd{ -1 }, m_sequence
     for (; size > 1; size -= 2) {
         sum += *view++;
     }
-    
+
     if (size == 1) {
         sum += *(unsigned char *)view;
     }
-    
+
     sum = (sum >> 16) + (sum & 0xFFFF);
     sum += (sum >> 16);
-    
+
     return static_cast<uint16_t>(~sum);
+}*/
+
+[[nodiscard]] std::uint16_t ICMPSocket::calculate_v4_checksum(const PingPacket& packet)
+{
+    std::uint32_t sum{ 0 };
+
+    // Part 1: checksum over ICMP header
+    const auto *hdr{ reinterpret_cast<const std::uint16_t*>(&packet.header) };
+    std::size_t hdr_len{ sizeof(packet.header) };
+
+    for (; hdr_len > 1; hdr_len -= 2) {
+        sum += *hdr++;
+    }
+    if (hdr_len == 1) { // odd byte left
+        sum += *reinterpret_cast<const std::uint8_t*>(hdr);
+    }
+
+    // Part 2: checksum over payload
+    const auto *data{ reinterpret_cast<const std::uint16_t*>(packet.payload.data()) };
+    std::size_t data_len{ packet.payload.size() };
+
+    for (; data_len > 1; data_len -= 2) {
+        sum += *data++;
+    }
+    if (data_len == 1) {
+        sum += *reinterpret_cast<const std::uint8_t*>(data);
+    }
+
+    // Fold to 16 bits
+    while (sum >> 16) {
+        sum = (sum & 0xFFFF) + (sum >> 16);
+    }
+
+    return static_cast<std::uint16_t>(~sum);
 }
 
-[[nodiscard]] struct PingPacket ICMPSocket::build_icmp_packet() noexcept
+[[nodiscard]] struct PingPacket ICMPSocket::build_icmp_packet() const noexcept
 {
-    struct PingPacket icmp_packet{};
+    struct PingPacket icmp_packet{ icmp_payload_size };
     icmp_packet.header.type = ICMP_ECHO;
-    icmp_packet.header.un.echo.id = static_cast<uint16_t>(getpid());
+    icmp_packet.header.un.echo.id = static_cast<std::uint16_t>(getpid());
     icmp_packet.header.un.echo.sequence = htons(m_sequence_num);
 
     for (std::size_t i{ 0 }; i < icmp_payload_size; ++i) {
-        icmp_packet.payload[i] = static_cast<std::byte>('0' + i);
+        icmp_packet.payload.at(i) = static_cast<std::byte>('A');
     }
+
+    /*for (std::size_t i{ 0 }; i < icmp_payload_size; ++i) {
+        icmp_packet.payload[i] = static_cast<std::byte>('0' + i);
+    }*/
     
     icmp_packet.header.checksum = calculate_v4_checksum(icmp_packet);
     return icmp_packet;
@@ -119,13 +156,13 @@ void dump_to_file(const std::string& filename, const void *data, std::size_t siz
 
 void ICMPSocket::send(const void *data, const std::size_t size) const
 {
-    const ssize_t result{ ::sendto(m_sockfd, data, size, 0, (sockaddr*)&m_sockaddr, sizeof(m_sockaddr)) };
+    const ssize_t result{ ::sendto(m_sockfd, data, size, 0, reinterpret_cast<const sockaddr*>(&m_sockaddr), sizeof(m_sockaddr)) };
     if (result == -1) {
         perror("::sendto() failed");
-        throw std::runtime_error(std::format("failed to send packet to address: '{}'", m_name));
+        throw std::runtime_error(simple_format("failed to send packet to address: ", m_readable_hostname));
     }
     else {
-        LOG_INFO(std::format("Sent {} bytes to {}", result, m_name));
+        LOG_INFO(simple_format("Sent ", result, " bytes to ", m_readable_hostname));
         //dump_to_file("sent_data.bin", data, size);
         //LOG_INFO(std::format("dumped {} bytes to file {}", size, "sent_data.bin"));
     }
@@ -134,13 +171,40 @@ void ICMPSocket::send(const void *data, const std::size_t size) const
 [[nodiscard]] std::vector<std::byte> ICMPSocket::receive(const std::size_t bytes)
 {
     m_receive_buffer.resize(bytes);
-    const ssize_t bytes_received{ recvfrom(m_sockfd, m_receive_buffer.data(), m_receive_buffer.size(), 0, nullptr, nullptr) };
+    const ssize_t bytes_received{ ::recvfrom(m_sockfd, m_receive_buffer.data(), m_receive_buffer.size(), 0, nullptr, nullptr) };
     if (bytes_received <= 0) {
         return {};
     }
     m_receive_buffer.resize(static_cast<std::size_t>(bytes_received));
     return m_receive_buffer;
 }
+
+/*[[nodiscard]] bool ICMPSocket::check_reply_id(
+    const PingPacket& sent,
+    const PingPacket& received,
+    int expected_id,
+    uint16_t expected_seq) noexcept
+{
+    if (received.header.type != ICMP_ECHOREPLY) {
+        return false;
+    }
+    if (received.header.code != 0) {
+        return false;
+    }
+    if (received.header.un.echo.id != expected_id) {
+        return false;
+    }
+    if (ntohs(received.header.un.echo.sequence) != expected_seq) {
+        return false;
+    }
+    if (std::memcmp(sent.payload.data(),
+                    received.payload.data(),
+                    icmp_payload_size) != 0)
+    {
+        return false;
+    }
+    return true;
+}*/
 
 [[nodiscard]] bool ICMPSocket::check_reply_id(const PingPacket& sent, const PingPacket& received, const int expected_id)
 {
@@ -172,11 +236,13 @@ void ICMPSocket::ping(const std::string_view address)
         exit(EXIT_FAILURE);
     }*/
 
+    /*
     int val{ IP_PMTUDISC_DONT };
     if (setsockopt(m_sockfd, IPPROTO_IP, IP_MTU_DISCOVER, &val, sizeof(val)) == -1) {
         std::cerr << "Failed to set socket fragmentation option\n";
         exit(EXIT_FAILURE);
     }
+    */
 
     constexpr int total_ms{ timeout.count() };
     constexpr int seconds{ total_ms / 1000 };
@@ -192,30 +258,56 @@ void ICMPSocket::ping(const std::string_view address)
     const struct PingPacket packet{ build_icmp_packet() };
     const auto start_time{ std::chrono::steady_clock::now() };
 
-    this->send(&packet, sizeof(packet));
+    std::vector<std::byte> data_to_send(sizeof(struct icmphdr) + packet.payload.size());
+    std::memcpy(data_to_send.data(), &packet.header, sizeof(struct icmphdr));
+    std::memcpy(data_to_send.data() + sizeof(icmphdr), packet.payload.data(), packet.payload.size());
+    this->send(data_to_send.data(), data_to_send.size());
+
     ++m_sequence_num;
     
     while (std::chrono::steady_clock::now() < deadline)
     {
-        auto data_received{ this->receive(icmp_response_size) };
-        auto end_time{ std::chrono::steady_clock::now() };
-        auto duration{ std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(end_time - start_time) };
+        const std::size_t expected_bytes_to_receive{ IP_HEADER_SIZE + sizeof(struct icmphdr) + packet.payload.size() };
+        const auto data_received{ this->receive(expected_bytes_to_receive) };
+        const auto end_time{ std::chrono::steady_clock::now() };
+        const auto duration{ std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(end_time - start_time) };
 
-        if (data_received.size() == icmp_response_size) {
-            struct PingPacket result{};
-            std::memcpy(&result, &m_receive_buffer[IP_HEADER_SIZE], sizeof(struct PingPacket));
+        if (data_received.size() == expected_bytes_to_receive) {
+            struct PingPacket result{ data_received.size() };
 
-            if (check_reply_id(packet, result, getpid())) {
-                std::cout << std::format("received reply from {}: time {:.2f}ms\n", address, duration.count());
+            std::memcpy(&result.header, &m_receive_buffer[IP_HEADER_SIZE], sizeof(struct icmphdr));
+            std::memcpy(result.payload.data(), &m_receive_buffer[IP_HEADER_SIZE + sizeof(struct icmphdr)], expected_bytes_to_receive - IP_HEADER_SIZE - sizeof(struct icmphdr));
+
+            /*std::uint16_t reply_id  = result.header.un.echo.id;
+            std::uint16_t reply_seq = ntohs(result.header.un.echo.sequence);*/
+
+            /*if (result.header.type == ICMP_ECHOREPLY &&
+                result.header.code == 0 &&
+                reply_id == getpid() &&
+                reply_seq == m_sequence_num)
+            {
+                std::cout << "received reply from: " << address
+                          << " time " << duration.count() << "ms\n";
+                std::cout << "seq id of reply " << reply_seq << '\n';
                 return;
             }
-            std::cout << std::format("received unrelated message, containing {} bytes with response id {}\n", data_received.size(), result.header.un.echo.id);
+            else {
+                continue;
+            }*/
+
+            if (check_reply_id(packet, result, getpid())) {
+                std::cout << "received reply from: " << address << " time " << duration.count() << "ms\n";
+                std::cout << "seq id of reply " << ntohs(result.header.un.echo.sequence) << '\n';
+                return;
+            }
+            else {
+                std::cout << "received unrelated message, containing " << data_received.size() << " bytes with response id " << result.header.un.echo.id << '\n';
+            }
         }
-        std::cout << std::format("received unrelated message, containing {} bytes\n", data_received.size());
-        
     }
 
-    std::cout << std::format("ping to address {} timed out, failed to receive response after {}\n", address, timeout);
+    //std::cout << std::format("ping to address {} timed out, failed to receive response after {}\n", address, timeout);
+    std::cout << "ping to address " << address << " timed out, failed to receive response after " << timeout.count() << "ms\n";
     
 }
 
