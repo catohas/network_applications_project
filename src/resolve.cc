@@ -7,7 +7,6 @@
 
 #include <iostream>
 #include <string>
-#include <format>
 #include <memory>
 #include <cstdlib>
 #include <cstring>
@@ -96,8 +95,8 @@ void ICMPSocket::resolve_hostname(const std::string& hostname)
 
         if (addr) {
             inet_ntop(p->ai_family, addr, ipstr, sizeof(ipstr));
-            m_name = std::string(ipstr);
-            LOG_INFO(std::format("Set m_name to {}", m_name));
+            m_readable_hostname = std::string(ipstr);
+            LOG_INFO(simple_format("Set m_readable_hostname to ", m_readable_hostname));
             break;
         }
         
@@ -106,7 +105,7 @@ void ICMPSocket::resolve_hostname(const std::string& hostname)
     freeaddrinfo(servinfo);
 
     if (!resolved) {
-        throw std::runtime_error(std::format("Failed to resolve: '{}'", hostname));
+        throw std::runtime_error(simple_format("Failed to resolve: ", hostname));
     }
     
     //return result;
