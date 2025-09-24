@@ -20,8 +20,8 @@
 
 #include "args.hpp"
 #include "icmp_socket.hpp"
+#include "icmp_server.hpp"
 #include "logger.hpp"
-#include "defines.hpp"
 
 int main(const int argc, char **argv)
 {
@@ -30,7 +30,7 @@ int main(const int argc, char **argv)
         exit(EXIT_FAILURE);
     }
 
-    struct ParsedArgs args{ parse_args(argc, argv) };
+    const struct ParsedArgs args{ parse_args(argc, argv) };
 
     if (args.should_show_help_message) {
         std::cout << R"(Spuštění aplikace:
@@ -40,13 +40,18 @@ secret -r -s <ip|hostname> [-l]
 -l : pokud je program spuštěn s tímto parametrem, jedná se o server, který naslouchá příchozím ICMP zprávám a ukládá soubor do stejného adresáře, kde byl spuštěn.)" << '\n';
     }
 
+    if (args.is_listening_server) {
+        class ICMPServer server{};
+        server.run();
+    }
+
     if (args.hostname.empty()) {
         std::cout << "Please provide -s <hostname> flag\n";
         exit(EXIT_SUCCESS);
     }
 
     class ICMPSocket icmp_socket{ args.hostname };
-    for (int i { 0 }; i < 4; ++i) {
+    for (int i { 0 }; i < 5; ++i) {
         icmp_socket.ping(args.hostname);
     }
     
