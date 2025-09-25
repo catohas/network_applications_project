@@ -9,8 +9,9 @@
 
 #include <netinet/ip_icmp.h>
 
-// Classic MTU is 1500, however not even 1300 was working so 1024 it is
-constexpr std::size_t MAX_PACKET_SIZE{ 1024 };
+// MTU is 1500B, however not even a 1300B ICMP packet was working so 1024B it is
+constexpr std::size_t PACKET_SIZE{ 1024 };
+constexpr std::size_t ETHERNET_HEADER_SIZE{ 14 };
 constexpr std::size_t IP_HEADER_SIZE{ 20 };
 constexpr std::size_t ICMP_HEADER_SIZE{ sizeof(struct icmphdr) };
 
