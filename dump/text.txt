@@ -1,0 +1,1 @@
+hello world, this is a test message to be transported over the network using the ICMP protocol, i want this to be quite long so i can see if the program actually works or is doing bullshit
