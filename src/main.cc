@@ -54,28 +54,6 @@ secret -r -s <ip|hostname> [-l]
     for (int i { 0 }; i < 5; ++i) {
         icmp_socket.ping(args.hostname);
     }
-    
-    // next up try to send ping
-    // parse file
-    // split up into multiple pings to fit into 1500B
-
-    /*
-    const struct ResolvedHostname result{ resolve_hostname("www.fit.vut.cz") };
-
-    std::cout << result.original_hostname << std::endl;
-    std::cout << result.ipstr << std::endl;
-    if (result.ipver == IPVersion::V4) {
-        std::cout << "IPv4\n";
-    }
-    else if (result.ipver == IPVersion::V6) {
-        std::cout << "IPv6\n";
-    }
-    else {
-        std::cerr << "Invalid IP version\n";
-    }
-
-    icmp_socket icmp_socket{result };
-    */
 
     return EXIT_SUCCESS;
 }
