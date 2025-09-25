@@ -21,6 +21,7 @@
 #include "args.hpp"
 #include "icmp_socket.hpp"
 #include "icmp_server.hpp"
+#include "file_loader.hpp"
 #include "logger.hpp"
 
 int main(const int argc, char **argv)
@@ -41,7 +42,7 @@ secret -r -s <ip|hostname> [-l]
     }
 
     if (args.is_listening_server) {
-        class ICMPServer server{};
+        const class ICMPServer server{};
         server.run();
     }
 
@@ -51,9 +52,22 @@ secret -r -s <ip|hostname> [-l]
     }
 
     class ICMPSocket icmp_socket{ args.hostname };
-    for (int i { 0 }; i < 5; ++i) {
-        icmp_socket.ping(args.hostname);
+    class FileLoader file_loader{ "text.txt" };
+    std::vector<std::byte> chunk{};
+    while ((chunk = file_loader.get_chunk(18)).size()) {
+        icmp_socket.ping(args.hostname, chunk);
     }
+
+    /*
+    class ICMPSocket icmp_socket{ args.hostname };
+    for (int i { 0 }; i < 1; ++i) {
+        std::vector<std::byte> data{};
+        for (std::size_t j{ 0 }; j < 26; ++j) {
+            data.emplace_back(std::byte(j + 65));
+        }
+        icmp_socket.ping(args.hostname, data);
+    }
+    */
 
     return EXIT_SUCCESS;
 }
