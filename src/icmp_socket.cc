@@ -15,26 +15,22 @@
 #include <unistd.h>
 #include <arpa/inet.h>
 
-#include "resolve.hpp"
 #include "logger.hpp"
 #include "icmp_socket.hpp"
 
-ICMPSocket::ICMPSocket(const std::string& hostname) : m_sockfd{ -1 }, m_sequence_num{ 1 }
+ICMPSocket::ICMPSocket(const std::string& hostname)
+     : m_sockfd{ -1 },
+       m_sequence_num{ 1 }
 {
     this->resolve_hostname(hostname);
 
     if (m_sockaddr.ss_family == AF_INET) {
         LOG_INFO("Trying to create AF_INET socket");
         m_sockfd = ::socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
-        auto *sockaddr_v4{ reinterpret_cast<sockaddr_in*>(&m_sockaddr) };
-        sockaddr_v4->sin_port = htons(0);
-        
     }
     else if (m_sockaddr.ss_family == AF_INET6) {
         LOG_INFO("Trying to create AF_INET6 socket");
         m_sockfd = ::socket(AF_INET6, SOCK_RAW, IPPROTO_ICMPV6);
-        auto *sockaddr_v6{ reinterpret_cast<sockaddr_in6*>(&m_sockaddr) };
-        sockaddr_v6->sin6_port = htons(0);
     }
     else {
         std::cerr << "IP version not defined while creating ICMP socket\n";
@@ -126,9 +122,10 @@ ICMPSocket::ICMPSocket(const std::string& hostname) : m_sockfd{ -1 }, m_sequence
     icmp_packet.header.type = ICMP_ECHO;
     icmp_packet.header.un.echo.id = static_cast<std::uint16_t>(getpid());
     icmp_packet.header.un.echo.sequence = htons(m_sequence_num);
+    //icmp_packet.header.un.echo.sequence = 999;
 
     for (std::size_t i{ 0 }; i < icmp_payload_size; ++i) {
-        icmp_packet.payload.at(i) = static_cast<std::byte>('A');
+        icmp_packet.payload.at(i) = static_cast<std::byte>((i % 26) + 65); // A-Z
     }
 
     /*for (std::size_t i{ 0 }; i < icmp_payload_size; ++i) {
@@ -139,8 +136,7 @@ ICMPSocket::ICMPSocket(const std::string& hostname) : m_sockfd{ -1 }, m_sequence
     return icmp_packet;
 }
 
-/*
-void dump_to_file(const std::string& filename, const void *data, std::size_t size) {
+void dump_to_file(const std::string& filename, const void *data, const std::size_t size) {
     std::ofstream file(filename, std::ios::out | std::ios::binary);
     if (!file) {
         throw std::runtime_error("Failed to open file: " + filename);
@@ -152,7 +148,6 @@ void dump_to_file(const std::string& filename, const void *data, std::size_t siz
     }
     
 }
-*/
 
 void ICMPSocket::send(const void *data, const std::size_t size) const
 {
@@ -168,15 +163,17 @@ void ICMPSocket::send(const void *data, const std::size_t size) const
     }
 }
 
-[[nodiscard]] std::vector<std::byte> ICMPSocket::receive(const std::size_t bytes)
+//[[nodiscard]] std::vector<std::byte> ICMPSocket::receive(const std::size_t bytes)
+void ICMPSocket::receive(const std::size_t bytes)
 {
     m_receive_buffer.resize(bytes);
     const ssize_t bytes_received{ ::recvfrom(m_sockfd, m_receive_buffer.data(), m_receive_buffer.size(), 0, nullptr, nullptr) };
     if (bytes_received <= 0) {
-        return {};
+        std::cerr << "error: received 0 bytes\n";
+        return;
     }
     m_receive_buffer.resize(static_cast<std::size_t>(bytes_received));
-    return m_receive_buffer;
+    //return m_receive_buffer;
 }
 
 /*[[nodiscard]] bool ICMPSocket::check_reply_id(
@@ -228,7 +225,7 @@ void ICMPSocket::ping(const std::string_view address)
 
     using namespace std::chrono_literals;
     constexpr std::chrono::milliseconds timeout{ 2500ms };
-    const auto deadline = std::chrono::steady_clock::now() + timeout;
+    const auto deadline{ std::chrono::steady_clock::now() + timeout };
     
     /*const int ttl{ 64 }; 
     if (setsockopt(m_sockfd, SOL_IP, IP_TTL, &ttl, sizeof(ttl)) == -1) {
@@ -268,12 +265,13 @@ void ICMPSocket::ping(const std::string_view address)
     while (std::chrono::steady_clock::now() < deadline)
     {
         const std::size_t expected_bytes_to_receive{ IP_HEADER_SIZE + sizeof(struct icmphdr) + packet.payload.size() };
-        const auto data_received{ this->receive(expected_bytes_to_receive) };
+        this->receive(expected_bytes_to_receive);
+        //const auto data_received{ this->receive(expected_bytes_to_receive) };
         const auto end_time{ std::chrono::steady_clock::now() };
         const auto duration{ std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(end_time - start_time) };
 
-        if (data_received.size() == expected_bytes_to_receive) {
-            struct PingPacket result{ data_received.size() };
+        if (m_receive_buffer.size() == expected_bytes_to_receive) {
+            struct PingPacket result{ m_receive_buffer.size() };
 
             std::memcpy(&result.header, &m_receive_buffer[IP_HEADER_SIZE], sizeof(struct icmphdr));
             std::memcpy(result.payload.data(), &m_receive_buffer[IP_HEADER_SIZE + sizeof(struct icmphdr)], expected_bytes_to_receive - IP_HEADER_SIZE - sizeof(struct icmphdr));
@@ -301,7 +299,7 @@ void ICMPSocket::ping(const std::string_view address)
                 return;
             }
             else {
-                std::cout << "received unrelated message, containing " << data_received.size() << " bytes with response id " << result.header.un.echo.id << '\n';
+                std::cout << "received unrelated message, containing " << m_receive_buffer.size() << " bytes with response id " << result.header.un.echo.id << '\n';
             }
         }
     }
