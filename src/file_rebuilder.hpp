@@ -2,7 +2,7 @@
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
  * File: file_rebuilder.hpp
- * Desc: Header for class that rebuilds files from ICMP echo messages
+ * Desc: Header for class that rebuilds files byte vectors
 */
 
 #pragma once
@@ -13,7 +13,7 @@
 class FileRebuilder
 {
 public:
-    explicit FileRebuilder(const std::string& filename);
+    explicit FileRebuilder(const std::string_view filename);
     void add_bytes(const std::vector<std::byte>& bytes);
     void save_file() const;
 private:
