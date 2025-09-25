@@ -21,6 +21,7 @@
 #include "defines.hpp"
 #include "logger.hpp"
 
+/*
 static std::uint16_t calculate_v4_checksum(const void *data, std::size_t len)
 {
     uint32_t sum{ 0 };
@@ -37,6 +38,7 @@ static std::uint16_t calculate_v4_checksum(const void *data, std::size_t len)
     }
     return static_cast<std::uint16_t>(~sum);
 }
+*/
 
 ICMPServer::ICMPServer() : m_sockfd{ -1 }
 {
@@ -54,9 +56,16 @@ ICMPServer::ICMPServer() : m_sockfd{ -1 }
     struct sockaddr_in sender_addr{};
     socklen_t addr_len{ sizeof(sender_addr) };
 
-    std::vector<std::byte> buffer(MAX_PACKET_SIZE);
+    // filename should also be transported
+    class FileRebuilder file_rebuilder{ "received.txt" };
 
-    while (true) {
+    // and file size also, hardcoded for testing
+    std::size_t expected_pings_to_receive{ 11 };
+
+    while (expected_pings_to_receive > 0) {
+
+        std::vector<std::byte> buffer(PACKET_SIZE);
+
         const ssize_t bytes_received{ ::recvfrom(m_sockfd, buffer.data(), buffer.size(), 0, reinterpret_cast<struct sockaddr*>(&sender_addr), &addr_len) };
 
         if (bytes_received <= 0) continue;
@@ -64,7 +73,7 @@ ICMPServer::ICMPServer() : m_sockfd{ -1 }
         if (static_cast<std::size_t>(bytes_received) < IP_HEADER_SIZE + sizeof(struct icmphdr)) {
             std::cerr << "received less bytes than ip header and icmp header combined, ignoring...\n";
             continue;
-        };
+        }
 
         const auto *icmp_req{ reinterpret_cast<struct icmphdr*>(buffer.data() + IP_HEADER_SIZE) };
 
@@ -77,26 +86,26 @@ ICMPServer::ICMPServer() : m_sockfd{ -1 }
 
             LOG_DEBUG(simple_format("payload_len is: ", payload_len));
             LOG_DEBUG("first bytes of received payload: ");
-            for (std::size_t i{ 0 }; i < payload_len; ++i) {
+            for (std::size_t i{ 0 }; i < 5; ++i) {
                 std::cout << static_cast<const char>(*(buffer.data() + IP_HEADER_SIZE + sizeof(struct icmphdr) + i)) << ' ';
             }
-            std::cout << '\n';
+            std::cout << " ...\n";
 
-            /*
-            std::ofstream file("out.bin", std::ios::out | std::ios::binary);
-            if (!file) {
-                std::cerr << "failed to open file out.bin\n";
-                exit(EXIT_FAILURE);
+            // wonky way of removing ip and icmp headers
+            for (std::size_t i{ 0 }; i < IP_HEADER_SIZE+sizeof(struct icmphdr); ++i) {
+                buffer.erase(buffer.begin());
             }
-            file.write(reinterpret_cast<const std::ostream::char_type *>(buffer.data() + IP_HEADER_SIZE + sizeof(struct icmphdr)), payload_len);
-            file.close();
-            exit(EXIT_SUCCESS);
-            */
 
-            class FileRebuilder file_rebuilder{ "out.bin" };
+            // get rid of zero bytes preallocated by the way buffer is initialized
+            while (!buffer.empty() && buffer[buffer.size()-1] == static_cast<std::byte>(0)) {
+                buffer.pop_back();
+            }
+
             file_rebuilder.add_bytes(buffer);
-            file_rebuilder.save_file();
-            exit(EXIT_SUCCESS);
+            --expected_pings_to_receive;
+
+            //file_rebuilder.save_file();
+            //exit(EXIT_SUCCESS);
 
             /*
             const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
@@ -133,6 +142,10 @@ ICMPServer::ICMPServer() : m_sockfd{ -1 }
             */
         }
     }
+
+    file_rebuilder.save_file();
+    std::cout << "saved file, exiting...\n";
+    exit(EXIT_SUCCESS);
 }
 
 ICMPServer::~ICMPServer()
