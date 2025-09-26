@@ -16,6 +16,7 @@
 
 #include <unistd.h>
 #include <arpa/inet.h>
+#include <netinet/ip.h>
 
 #include "logger.hpp"
 #include "icmp_socket.hpp"
@@ -125,7 +126,7 @@ ICMPSocket::ICMPSocket(const std::string& hostname)
     icmp_packet.header.un.echo.id = static_cast<std::uint16_t>(getpid());
     icmp_packet.header.un.echo.sequence = htons(m_sequence_num);
     std::ranges::copy(data.begin(), data.end(), std::back_inserter(icmp_packet.payload));
-    icmp_packet.header.checksum = this->calculate_v4_checksum(icmp_packet);
+    icmp_packet.header.checksum = ICMPSocket::calculate_v4_checksum(icmp_packet);
     return icmp_packet;
 }
 
@@ -167,7 +168,7 @@ void ICMPSocket::receive(const std::size_t bytes)
     //m_receive_buffer.resize(static_cast<std::size_t>(bytes_received));
 }
 
-/*[[nodiscard]] bool ICMPSocket::check_reply_id(
+/*[[nodiscard]] bool ICMPSocket::check_reply(
     const PingPacket& sent,
     const PingPacket& received,
     int expected_id,
@@ -194,13 +195,29 @@ void ICMPSocket::receive(const std::size_t bytes)
     return true;
 }*/
 
-[[nodiscard]] bool ICMPSocket::check_reply_id(const PingPacket& sent, const PingPacket& received, const int expected_id)
+[[nodiscard]] bool ICMPSocket::check_reply(const PingPacket& sent, const PingPacket& received)
 {
-    if (received.header.type != ICMP_ECHOREPLY)         { LOG_WARN("received.header.type != ICMP_ECHOREPLY");           return false; }
-    if (received.header.code != 0)                      { LOG_WARN("received.header.code != 0)");                       return false; }
-    if (received.header.un.echo.id != expected_id)      { LOG_WARN("received.header.un.echo.id != expected_id");        return false; }
-    if (sent.payload.size() != received.payload.size()) { LOG_WARN("sent.payload.size() != received.payload.size()");   return false; }
-    if (sent.payload != received.payload)               { LOG_WARN("sent.payload != received.payload)");                return false; }
+    if (received.header.type != ICMP_ECHOREPLY) {
+        LOG_WARN(simple_format("received.header.type != ICMP_ECHOREPLY"));
+        LOG_DEBUG(simple_format("received.header.type == ", received.header.type));
+        return false;
+    }
+    if (received.header.code != 0) {
+        LOG_WARN("received.header.code != 0)");
+        return false;
+    }
+    if (received.header.un.echo.id != sent.header.un.echo.id) {
+        LOG_WARN(simple_format("received.header.un.echo.id != sent.header.un.echo.id (", received.header.un.echo.id, " != ", sent.header.un.echo.id, ")"));
+        return false;
+    }
+    if (sent.payload.size() != received.payload.size()) {
+        LOG_WARN("sent.payload.size() != received.payload.size()");
+        return false;
+    }
+    if (sent.payload != received.payload) {
+        LOG_WARN("sent.payload != received.payload)");
+        return false;
+    }
     return true;
 }
 
@@ -237,19 +254,19 @@ void ICMPSocket::ping(const std::string_view address, const std::vector<std::byt
         exit(EXIT_FAILURE);
     }
 
-    const struct PingPacket packet{ this->build_icmp_packet(data) };
+    const struct PingPacket sent_packet{ this->build_icmp_packet(data) };
     const auto start_time{ std::chrono::steady_clock::now() };
 
     // ICMP header + custom data payload, Ethernet and IP headers get filled automatically
-    std::vector<std::byte> data_to_send(sizeof(struct icmphdr) + packet.payload.size());
-    std::memcpy(data_to_send.data(), &packet.header, sizeof(struct icmphdr));
-    std::memcpy(data_to_send.data() + sizeof(struct icmphdr), packet.payload.data(), packet.payload.size());
+    std::vector<std::byte> data_to_send(sizeof(struct icmphdr) + sent_packet.payload.size());
+    std::memcpy(data_to_send.data(), &sent_packet.header, sizeof(struct icmphdr));
+    std::memcpy(data_to_send.data() + sizeof(struct icmphdr), sent_packet.payload.data(), sent_packet.payload.size());
     this->send(data_to_send.data(), data_to_send.size());
     ++m_sequence_num;
     
     while (std::chrono::steady_clock::now() < deadline)
     {
-        const std::size_t expected_bytes_to_receive{ IP_HEADER_SIZE + sizeof(struct icmphdr) + packet.payload.size() };
+        const std::size_t expected_bytes_to_receive{ IP_HEADER_SIZE + sizeof(struct icmphdr) + sent_packet.payload.size() };
 
         // We get back the IP header (20 bytes) + ICMP header (8 bytes) + rest of our payload
         this->receive(expected_bytes_to_receive);
@@ -259,11 +276,17 @@ void ICMPSocket::ping(const std::string_view address, const std::vector<std::byt
 
         // this->receive resizes m_receive_buffer so this will always be true
         if (m_receive_buffer.size() == expected_bytes_to_receive) {
-            struct PingPacket result{};
+
+            //struct iphdr ip_header{};
+            struct PingPacket received_packet{};
+
             const std::size_t payload_len{ expected_bytes_to_receive - IP_HEADER_SIZE - sizeof(struct icmphdr) };
-            result.payload.resize(payload_len);
-            std::memcpy(&result.header, &m_receive_buffer[IP_HEADER_SIZE], sizeof(struct icmphdr));
-            std::memcpy(result.payload.data(), &m_receive_buffer[IP_HEADER_SIZE + sizeof(struct icmphdr)], payload_len);
+            received_packet.payload.resize(payload_len);
+
+            //std::memcpy(&ip_header, m_receive_buffer.data(), sizeof(struct iphdr));
+
+            std::memcpy(&received_packet.header, &m_receive_buffer[IP_HEADER_SIZE], sizeof(struct icmphdr));
+            std::memcpy(received_packet.payload.data(), &m_receive_buffer[IP_HEADER_SIZE + sizeof(struct icmphdr)], payload_len);
 
             /*std::uint16_t reply_id  = result.header.un.echo.id;
             std::uint16_t reply_seq = ntohs(result.header.un.echo.sequence);*/
@@ -282,13 +305,17 @@ void ICMPSocket::ping(const std::string_view address, const std::vector<std::byt
                 continue;
             }*/
 
-            if (this->check_reply_id(packet, result, getpid())) {
+            if (ICMPSocket::check_reply(sent_packet, received_packet)) {
+                //std::cout << "received_packet.header.un.frag.mtu: " << ntohs(received_packet.header.un.frag.mtu) << '\n';
+                //std::cout << "received_packet.header.un.echo.id: " << ntohs(received_packet.header.un.echo.id) << '\n';
+                std::cout << "received_packet.header.un.echo.sequence: " << ntohs(received_packet.header.un.echo.sequence) << '\n';
                 std::cout << "received reply from: " << address << " time " << duration.count() << "ms\n";
+
                 //std::cout << "seq id of reply " << ntohs(result.header.un.echo.sequence) << '\n';
                 return;
             }
             else {
-                std::cout << "received unrelated message, containing " << m_receive_buffer.size() << " bytes with response id " << result.header.un.echo.id << '\n';
+                std::cout << "received unrelated message, containing " << m_receive_buffer.size() << " bytes with response id " << received_packet.header.un.echo.id << '\n';
                 return;
             }
         }
