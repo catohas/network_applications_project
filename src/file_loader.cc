@@ -28,7 +28,7 @@ std::vector<std::byte> FileLoader::get_chunk(const std::size_t size)
     std::vector<std::byte> buffer(size);
 
     if (!m_filestream.read(reinterpret_cast<char*>(buffer.data()), static_cast<long>(size))) {
-        buffer.resize(static_cast<unsigned long>(m_filestream.gcount()));
+        buffer.resize(m_filestream.gcount());
     }
 
     return buffer;
