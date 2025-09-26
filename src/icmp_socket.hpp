@@ -37,7 +37,7 @@ private:
     void resolve_hostname(const std::string& hostname);
     void send(const void *data, const std::size_t size) const;
     void receive(const std::size_t bytes);
-    [[nodiscard]] static bool check_reply_id(const PingPacket& sent, const PingPacket& received, const int expected_id);
+    [[nodiscard]] static bool check_reply(const PingPacket& sent, const PingPacket& received);
     [[nodiscard]] static std::uint16_t calculate_v4_checksum(const struct PingPacket& packet);
     [[nodiscard]] struct PingPacket build_icmp_packet(const std::vector<std::byte>& data) const noexcept;
 
