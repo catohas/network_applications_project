@@ -18,3 +18,5 @@
 - [ ] move methods that do not need to be public to private
 - [ ] Makefile instead of CMake
 - [ ] add doxygen comments to methods
+- [ ] check how to use noexcept properly
+- [ ] use std::span properly
