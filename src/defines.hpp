@@ -15,6 +15,9 @@ constexpr std::size_t ETHERNET_HEADER_SIZE{ 14 };
 constexpr std::size_t IP_HEADER_SIZE{ 20 };
 constexpr std::size_t ICMP_HEADER_SIZE{ sizeof(struct icmphdr) };
 
+constexpr std::size_t ICMP_PAYLOAD_SIZE{ PACKET_SIZE - ETHERNET_HEADER_SIZE - IP_HEADER_SIZE - ICMP_HEADER_SIZE };
+constexpr std::size_t ICMP_DATA_PAYLOAD{ ICMP_PAYLOAD_SIZE - 7 }; // 7B is the aux data sent before the file data
+
 /*
 constexpr std::size_t DEFAULT_MTU = 1500;
 constexpr std::size_t IPV4_HDR_LEN = 20;
