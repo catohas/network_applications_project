@@ -17,7 +17,7 @@
  * -l : pokud je program spuštěn s tímto parametrem, jedná se o server, který naslouchá příchozím ICMP zprávám a ukládá soubor do stejného adresáře, kde byl spuštěn.
  t -h : dodatečné přidáno, zobrazí help zprávu uživateli
 */
-[[nodiscard]] struct ParsedArgs parse_args(int argc, char **argv)
+[[nodiscard]] struct ParsedArgs parse_args(const int argc, char **argv)
 {
     struct ParsedArgs args{};
     

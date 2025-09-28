@@ -17,4 +17,4 @@ struct ParsedArgs
     bool should_show_help_message;
 };
 
-struct ParsedArgs parse_args(int argc, char **argv);
+struct ParsedArgs parse_args(const int argc, char **argv);
