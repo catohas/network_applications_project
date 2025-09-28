@@ -89,7 +89,7 @@ ICMPSocket::ICMPSocket(const std::string& hostname)
 {
     std::uint32_t sum{ 0 };
 
-    // Part 1: checksum over ICMP header
+    // checksum over ICMP header
     const auto *hdr{ reinterpret_cast<const std::uint16_t*>(&packet.header) };
     std::size_t hdr_len{ sizeof(packet.header) };
 
@@ -100,7 +100,7 @@ ICMPSocket::ICMPSocket(const std::string& hostname)
         sum += *reinterpret_cast<const std::uint8_t*>(hdr);
     }
 
-    // Part 2: checksum over payload
+    // checksum over payload
     const auto *data{ reinterpret_cast<const std::uint16_t*>(packet.payload.data()) };
     std::size_t data_len{ packet.payload.size() };
 
@@ -111,7 +111,7 @@ ICMPSocket::ICMPSocket(const std::string& hostname)
         sum += *reinterpret_cast<const std::uint8_t*>(data);
     }
 
-    // Fold to 16 bits
+    // fold to 16 bits
     while (sum >> 16) {
         sum = (sum & 0xFFFF) + (sum >> 16);
     }
@@ -221,7 +221,7 @@ void ICMPSocket::receive(const std::size_t bytes)
     return true;
 }
 
-void ICMPSocket::ping(const std::string_view address, const std::vector<std::byte>& data)
+void ICMPSocket::ping(const std::vector<std::byte>& data)
 {
     using namespace std::chrono_literals;
     constexpr std::chrono::milliseconds timeout{ 2500ms };
@@ -309,7 +309,9 @@ void ICMPSocket::ping(const std::string_view address, const std::vector<std::byt
                 //std::cout << "received_packet.header.un.frag.mtu: " << ntohs(received_packet.header.un.frag.mtu) << '\n';
                 //std::cout << "received_packet.header.un.echo.id: " << ntohs(received_packet.header.un.echo.id) << '\n';
                 std::cout << "received_packet.header.un.echo.sequence: " << ntohs(received_packet.header.un.echo.sequence) << '\n';
-                std::cout << "received reply from: " << address << " time " << duration.count() << "ms\n";
+
+                //std::cout << "received reply from: " << address << " time " << duration.count() << "ms\n";
+                std::cout << "received reply from: " << m_readable_hostname << " time " << duration.count() << "ms\n";
 
                 //std::cout << "seq id of reply " << ntohs(result.header.un.echo.sequence) << '\n';
                 return;
@@ -321,7 +323,8 @@ void ICMPSocket::ping(const std::string_view address, const std::vector<std::byt
         }
     }
 
-    std::cout << "ping to address " << address << " timed out, failed to receive response after " << timeout.count() << "ms\n";
+    //std::cout << "ping to address " << address << " timed out, failed to receive response after " << timeout.count() << "ms\n";
+    std::cout << "ping to address " << m_readable_hostname << " timed out, failed to receive response after " << timeout.count() << "ms\n";
 }
 
 ICMPSocket::~ICMPSocket()

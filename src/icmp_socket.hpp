@@ -8,7 +8,6 @@
 #pragma once
 
 #include <string>
-#include <string_view>
 #include <vector>
 #include <netinet/ip_icmp.h>
 #include <cstdint>
@@ -19,18 +18,15 @@ constexpr std::size_t icmp_payload_size{ PACKET_SIZE - ETHERNET_HEADER_SIZE - IP
 
 struct PingPacket
 {
-    //explicit PingPacket(const std::size_t packet_payload_size) : payload(packet_payload_size)  { }
     struct icmphdr header{};
     std::vector<std::byte> payload{};
 };
-
-//constexpr std::size_t icmp_response_size{ IP_HEADER_SIZE + sizeof(struct PingPacket) };
 
 class ICMPSocket
 {
 public:
     explicit ICMPSocket(const std::string& hostname);
-    void ping(const std::string_view address, const std::vector<std::byte>& data);
+    void ping(const std::vector<std::byte>& data);
     ~ICMPSocket();
 
 private:
