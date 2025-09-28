@@ -10,19 +10,30 @@
 #include <vector>
 #include <cstdlib>
 #include <cstring>
+#include <cmath>
 
 #include <arpa/inet.h>
 #include <netdb.h>
+#include <span>
 #include <netinet/ip_icmp.h> 
 #include <sys/socket.h>
 #include <sys/types.h>
 #include <unistd.h>
+#include <openssl/sha.h>
 
 #include "args.hpp"
 #include "icmp_socket.hpp"
 #include "icmp_server.hpp"
 #include "file_loader.hpp"
+#include "network_protocol.hpp"
 #include "logger.hpp"
+
+std::vector<std::byte> sha256_bytes(const std::vector<std::byte>& data)
+{
+    std::vector<std::byte> hash(SHA256_DIGEST_LENGTH);
+    SHA256(reinterpret_cast<const unsigned char *>(data.data()), data.size(), reinterpret_cast<unsigned char *>(hash.data()));
+    return hash;
+}
 
 int main(const int argc, char **argv)
 {
@@ -48,67 +59,36 @@ secret -r -s <ip|hostname> [-l]
 
     if (args.hostname.empty()) {
         std::cout << "Please provide -s <hostname> flag\n";
-        exit(EXIT_SUCCESS);
+        exit(EXIT_FAILURE);
+    }
+
+    if (args.filepath_to_send.empty()) {
+        std::cout << "Please provide -r <file_path> flag\n";
+        exit(EXIT_FAILURE);
     }
 
     class ICMPSocket icmp_socket{ args.hostname };
-    class FileLoader file_loader{ "text.txt" };
-    std::vector<std::byte> chunk{};
+    class FileLoader file_loader{args.filepath_to_send };
 
-    //const std::string first_message_str{ "FILENAME" };
-    const std::string first_message_str{ "foobar" };
+    const std::uint32_t file_chunk_amount{ static_cast<std::uint32_t>(std::ceil(file_loader.get_file_size() / static_cast<double>(ICMP_DATA_PAYLOAD))) };
+    LOG_INFO(simple_format("file data that will be sent per ICMP ping: ", ICMP_DATA_PAYLOAD));
+    LOG_INFO(simple_format("amount of chunks to send: ", file_chunk_amount));
 
-    //std::vector<std::byte> first_message{ std::vector((std::byte*)first_message_str.c_str(), (std::byte*)first_message_str.c_str() + first_message_str.size()) };
+    const std::uint16_t filename_length{ static_cast<std::uint16_t>(args.filepath_to_send.filename().string().length()) };
+    const std::vector<std::byte> initial_message{ ClientSide::build_init_message(file_chunk_amount, file_loader.get_file_size(), filename_length, args.filepath_to_send.filename()) };
 
-    /*
-    auto put_data = [&] (const std::string &iterable) {
-        first_message.insert(
-            reinterpret_cast<const std::byte*>(iterable.data()),
-            reinterpret_cast<const std::byte*>(iterable.data() + iterable.size())
-        );
-    };
-    */
+    icmp_socket.ping(initial_message);
 
-    std::vector<std::byte> first_message{};
-    auto append_data = [&](const std::string& param) -> void {
-        first_message.insert(
-        first_message.end(),
-        reinterpret_cast<const std::byte*>(param.data()),
-        reinterpret_cast<const std::byte*>(param.data() + param.size()));
-    };
-
-    /*
-    auto foo = [&]() -> void {
-        first_message.insert(first_message.end(),
-                  reinterpret_cast<const std::byte*>(first_message_str.data()),
-                  reinterpret_cast<const std::byte*>(first_message_str.data() + first_message_str.size()));
-    };
-    */
-
-    append_data(first_message_str);
-    append_data(first_message_str);
-    append_data(first_message_str);
-
-    /*
-    first_message.insert(first_message.end(),
-              reinterpret_cast<const std::byte*>(first_message_str.data()),
-              reinterpret_cast<const std::byte*>(first_message_str.data() + first_message_str.size()));
-      */
-
-    for (const auto& c : first_message) {
-        std::cout << (char)(c);
+    std::vector<std::byte> chunk{ file_loader.get_chunk(ICMP_DATA_PAYLOAD) };
+    std::uint32_t packet_counter{ 1 };
+    while (!chunk.empty()) {
+        icmp_socket.ping(ClientSide::build_data_message(packet_counter, chunk));
+        chunk = file_loader.get_chunk(ICMP_DATA_PAYLOAD);
+        packet_counter++;
     }
-    std::cout << '\n';
 
-    icmp_socket.ping(args.hostname, first_message);
-    icmp_socket.ping(args.hostname, first_message);
-    icmp_socket.ping(args.hostname, first_message);
-
-    return EXIT_SUCCESS;
-
-    while (!(chunk = file_loader.get_chunk(18)).empty()) {
-        icmp_socket.ping(args.hostname, chunk);
-    }
+    const std::vector<std::byte> final_message{ ClientSide::build_final_message(sha256_bytes(file_loader.get_file_bytes())) };
+    icmp_socket.ping(final_message);
 
     return EXIT_SUCCESS;
 }
