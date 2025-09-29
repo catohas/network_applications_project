@@ -11,7 +11,6 @@
 #include <vector>
 #include <chrono>
 #include <cstring>
-#include <string_view>
 #include <ranges>
 
 #include <unistd.h>
@@ -47,43 +46,6 @@ ICMPSocket::ICMPSocket(const std::string& hostname)
 
     LOG_INFO(simple_format("Created socket, sockfd: ", m_sockfd));
 }
-
-/*
- std::uint16_t icmp_checksum(const void *buf, size_t len) {
-    const uint16_t *data = buf;
-    uint32_t sum = 0;
-    while (len > 1) {
-        sum += *data++;
-        len -= 2;
-    }
-    if (len == 1) { // odd byte
-        sum += *(const uint8_t *)data;
-    }
-    // fold 32-bit sum to 16 bits
-    while (sum >> 16) sum = (sum & 0xFFFF) + (sum >> 16);
-    return (std::uint16_t)~sum;
-}
-*/
-
-/*[[nodiscard]] std::uint16_t ICMPSocket::calculate_v4_checksum(const struct PingPacket& packet)
-{
-    auto *view{ reinterpret_cast<const unsigned short *>(&packet) };
-    auto size{ sizeof(struct PingPacket) };
-
-    uint32_t sum{ 0 };
-    for (; size > 1; size -= 2) {
-        sum += *view++;
-    }
-
-    if (size == 1) {
-        sum += *(unsigned char *)view;
-    }
-
-    sum = (sum >> 16) + (sum & 0xFFFF);
-    sum += (sum >> 16);
-
-    return static_cast<uint16_t>(~sum);
-}*/
 
 [[nodiscard]] std::uint16_t ICMPSocket::calculate_v4_checksum(const PingPacket& packet)
 {
@@ -130,19 +92,6 @@ ICMPSocket::ICMPSocket(const std::string& hostname)
     return icmp_packet;
 }
 
-void dump_to_file(const std::string& filename, const void *data, const std::size_t size) {
-    std::ofstream file(filename, std::ios::out | std::ios::binary);
-    if (!file) {
-        throw std::runtime_error("Failed to open file: " + filename);
-    }
-
-    file.write(static_cast<const char*>(data), static_cast<long>(size));
-    if (!file) {
-        throw std::runtime_error("Failed to write data to file");
-    }
-    
-}
-
 void ICMPSocket::send(const void *data, const std::size_t size) const
 {
     const ssize_t result{ ::sendto(m_sockfd, data, size, 0, reinterpret_cast<const sockaddr*>(&m_sockaddr), sizeof(m_sockaddr)) };
@@ -152,8 +101,6 @@ void ICMPSocket::send(const void *data, const std::size_t size) const
     }
     else {
         LOG_INFO(simple_format("Sent ", result, " bytes to ", m_readable_hostname));
-        //dump_to_file("sent_data.bin", data, size);
-        //LOG_INFO(std::format("dumped {} bytes to file {}", size, "sent_data.bin"));
     }
 }
 
@@ -165,7 +112,7 @@ void ICMPSocket::receive(const std::size_t bytes)
         std::cerr << "error: received 0 bytes\n";
         return;
     }
-    //m_receive_buffer.resize(static_cast<std::size_t>(bytes_received));
+    m_receive_buffer.resize(static_cast<std::size_t>(bytes_received));
 }
 
 /*[[nodiscard]] bool ICMPSocket::check_reply(
