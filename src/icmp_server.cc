@@ -20,6 +20,7 @@
 #include "file_rebuilder.hpp"
 #include "defines.hpp"
 #include "logger.hpp"
+#include "network_protocol.hpp"
 
 /*
 static std::uint16_t calculate_v4_checksum(const void *data, std::size_t len)
@@ -51,6 +52,60 @@ ICMPServer::ICMPServer() : m_sockfd{ -1 }
     std::cout << "ICMP socket opened. Listening for echo requests...\n";
 }
 
+[[noreturn]] void ICMPServer::run() const
+{
+    struct sockaddr_in sender_addr{};
+    socklen_t addr_len{ sizeof(sender_addr) };
+
+    class ServerSide::Receiver receiver{};
+
+    while (true) {
+        std::vector<std::byte> buffer(PACKET_SIZE);
+
+        const ssize_t bytes_received = ::recvfrom(
+            m_sockfd,
+            buffer.data(),
+            buffer.size(),
+            0,
+            reinterpret_cast<struct sockaddr*>(&sender_addr),
+            &addr_len
+        );
+
+        if (bytes_received <= 0) {
+            continue;
+        }
+
+        if (static_cast<std::size_t>(bytes_received) < IP_HEADER_SIZE + sizeof(struct icmphdr)) {
+            std::cerr << "Received less than IP + ICMP header, ignoring...\n";
+            continue;
+        }
+
+        const auto *icmp_req{ reinterpret_cast<struct icmphdr*>(buffer.data() + IP_HEADER_SIZE) };
+
+        if (icmp_req->type == ICMP_ECHO) {
+            const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
+
+            // Extract ICMP payload into its own vector
+            std::vector<std::byte> payload(
+                buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr),
+                buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr) + payload_len
+            );
+
+            LOG_DEBUG(simple_format("Received ICMP echo with payload_len=", payload_len));
+
+            // Let the receiver handle it
+            receiver.process_packet(payload);
+
+            if (receiver.is_complete()) {
+                receiver.save_file();
+                std::cout << "File received and saved. Exiting...\n";
+                exit(EXIT_SUCCESS);
+            }
+        }
+    }
+}
+
+/*
 [[noreturn]] void ICMPServer::run() const
 {
     struct sockaddr_in sender_addr{};
@@ -107,7 +162,10 @@ ICMPServer::ICMPServer() : m_sockfd{ -1 }
             //file_rebuilder.save_file();
             //exit(EXIT_SUCCESS);
 
-            /*
+            // here was a comment
+            // here was a comment
+            // here was a comment
+
             const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
             struct PingPacket reply{ payload_len };
 
@@ -139,7 +197,10 @@ ICMPServer::ICMPServer() : m_sockfd{ -1 }
             else {
                 std::cout << "Sent ICMP echo reply to " << inet_ntoa(sender_addr.sin_addr) << "\n";
             }
-            */
+            // here was a comment
+            // here was a comment
+            // here was a comment
+
         }
     }
 
@@ -147,6 +208,7 @@ ICMPServer::ICMPServer() : m_sockfd{ -1 }
     std::cout << "saved file, exiting...\n";
     exit(EXIT_SUCCESS);
 }
+*/
 
 ICMPServer::~ICMPServer()
 {
