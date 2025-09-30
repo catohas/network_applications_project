@@ -62,14 +62,14 @@ ICMPServer::ICMPServer() : m_sockfd{ -1 }
     while (true) {
         std::vector<std::byte> buffer(PACKET_SIZE);
 
-        const ssize_t bytes_received = ::recvfrom(
+        const ssize_t bytes_received{ ::recvfrom(
             m_sockfd,
             buffer.data(),
             buffer.size(),
             0,
             reinterpret_cast<struct sockaddr*>(&sender_addr),
             &addr_len
-        );
+        ) };
 
         if (bytes_received <= 0) {
             continue;
