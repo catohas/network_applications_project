@@ -10,6 +10,7 @@
 #include <string>
 #include <vector>
 #include <netinet/ip_icmp.h>
+#include <netinet/icmp6.h>
 #include <cstdint>
 
 #include "defines.hpp"
@@ -22,6 +23,14 @@ struct PingPacket
     std::vector<std::byte> payload{};
 };
 
+struct V6_PingPacket
+{
+    struct icmp6_hdr header{};
+    std::vector<std::byte> payload{};
+};
+
+enum class IPVersion { Undefined, V4, V6 };
+
 class ICMPSocket
 {
 public:
@@ -33,13 +42,16 @@ private:
     void resolve_hostname(const std::string& hostname);
     void send(const void *data, const std::size_t size) const;
     void receive(const std::size_t bytes);
+    [[nodiscard]] struct PingPacket build_icmp_packet(const std::vector<std::byte>& data) const;
+    [[nodiscard]] struct V6_PingPacket build_icmp6_packet(const std::vector<std::byte>& data, const in6_addr& dst_addr) const;
     [[nodiscard]] static bool check_reply(const PingPacket& sent, const PingPacket& received);
     [[nodiscard]] static std::uint16_t calculate_v4_checksum(const struct PingPacket& packet);
-    [[nodiscard]] struct PingPacket build_icmp_packet(const std::vector<std::byte>& data) const noexcept;
+    [[nodiscard]] static std::uint16_t calculate_v6_checksum(const V6_PingPacket& packet, const struct in6_addr& src_addr, const struct in6_addr& dst_addr);
 
     int m_sockfd;
     std::string m_readable_hostname;
     std::uint16_t m_sequence_num;
     struct sockaddr_storage m_sockaddr{};
     std::vector<std::byte> m_receive_buffer{};
+    enum IPVersion m_ipver{ IPVersion::Undefined };
 };

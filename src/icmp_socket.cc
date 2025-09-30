@@ -16,6 +16,7 @@
 #include <unistd.h>
 #include <arpa/inet.h>
 #include <netinet/ip.h>
+#include <netinet/ip6.h>
 
 #include "logger.hpp"
 #include "icmp_socket.hpp"
@@ -29,10 +30,27 @@ ICMPSocket::ICMPSocket(const std::string& hostname)
     if (m_sockaddr.ss_family == AF_INET) {
         LOG_INFO("Trying to create AF_INET socket");
         m_sockfd = ::socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
+        m_ipver = IPVersion::V4;
     }
     else if (m_sockaddr.ss_family == AF_INET6) {
         LOG_INFO("Trying to create AF_INET6 socket");
         m_sockfd = ::socket(AF_INET6, SOCK_RAW, IPPROTO_ICMPV6);
+        m_ipver = IPVersion::V6;
+
+        /*
+        if (m_sockfd != -1) {
+            // connect the raw socket to the destination so the kernel
+            // picks the right source address before the first sendto()
+            if (::connect(m_sockfd, reinterpret_cast<const sockaddr*>(&m_sockaddr), sizeof(sockaddr_in6)) < 0) {
+                perror("connect() failed");
+                throw std::runtime_error("Failed to connect IPv6 raw socket");
+            }
+            else {
+                LOG_INFO("Connected IPv6 raw socket to destination");
+            }
+        }
+        */
+
     }
     else {
         std::cerr << "IP version not defined while creating ICMP socket\n";
@@ -45,6 +63,62 @@ ICMPSocket::ICMPSocket(const std::string& hostname)
     }
 
     LOG_INFO(simple_format("Created socket, sockfd: ", m_sockfd));
+}
+
+[[nodiscard]] std::uint16_t ICMPSocket::calculate_v6_checksum(const V6_PingPacket& packet, const struct in6_addr& src_addr, const struct in6_addr& dst_addr)
+{
+    struct {
+        in6_addr src;
+        in6_addr dst;
+        std::uint32_t length;
+        std::uint8_t zero[3];
+        std::uint8_t next_header;
+    } pseudo_hdr{};
+
+    pseudo_hdr.src = src_addr;
+    pseudo_hdr.dst = dst_addr;
+    pseudo_hdr.length = htonl(sizeof(packet.header) + packet.payload.size());
+    pseudo_hdr.zero[0] = pseudo_hdr.zero[1] = pseudo_hdr.zero[2] = 0;
+    pseudo_hdr.next_header = IPPROTO_ICMPV6; // 58
+
+    // flatten into temporary buffer
+    std::vector<std::uint8_t> buf{};
+    buf.reserve(sizeof(pseudo_hdr) + sizeof(packet.header) + packet.payload.size());
+
+    // pseudo-header
+    buf.insert(buf.end(),
+               reinterpret_cast<const uint8_t*>(&pseudo_hdr),
+               reinterpret_cast<const uint8_t*>(&pseudo_hdr) + sizeof(pseudo_hdr));
+
+    // icmp6 header
+    buf.insert(buf.end(),
+               reinterpret_cast<const uint8_t*>(&packet.header),
+               reinterpret_cast<const uint8_t*>(&packet.header) + sizeof(packet.header));
+
+    // payload
+    buf.insert(buf.end(),
+               reinterpret_cast<const uint8_t*>(packet.payload.data()),
+               reinterpret_cast<const uint8_t*>(packet.payload.data()) + packet.payload.size());
+
+    std::uint32_t sum{ 0 };
+    auto *data{ reinterpret_cast<const uint16_t*>(buf.data()) };
+    const std::size_t num_words{ buf.size() / 2 };
+
+    for (std::size_t i{ 0 }; i < num_words; ++i) {
+        sum += ntohs(data[i]);
+        if (sum & 0x10000) {
+            sum = (sum & 0xFFFF) + 1;
+        }
+    }
+
+    if (buf.size() % 2 == 1) { // odd byte left
+        sum += buf.back() << 8;
+        if (sum & 0x10000) {
+            sum = (sum & 0xFFFF) + 1;
+        }
+    }
+
+    return htons(~sum & 0xFFFF);
 }
 
 [[nodiscard]] std::uint16_t ICMPSocket::calculate_v4_checksum(const PingPacket& packet)
@@ -81,7 +155,7 @@ ICMPSocket::ICMPSocket(const std::string& hostname)
     return static_cast<std::uint16_t>(~sum);
 }
 
-[[nodiscard]] struct PingPacket ICMPSocket::build_icmp_packet(const std::vector<std::byte>& data) const noexcept
+[[nodiscard]] struct PingPacket ICMPSocket::build_icmp_packet(const std::vector<std::byte>& data) const
 {
     struct PingPacket icmp_packet{};
     icmp_packet.header.type = ICMP_ECHO;
@@ -92,11 +166,47 @@ ICMPSocket::ICMPSocket(const std::string& hostname)
     return icmp_packet;
 }
 
+[[nodiscard]] struct V6_PingPacket ICMPSocket::build_icmp6_packet(const std::vector<std::byte>& data, const in6_addr& dst_addr) const
+{
+    struct V6_PingPacket icmp6_packet{};
+
+    // Fill ICMPv6 Echo Request header
+    icmp6_packet.header.icmp6_type = ICMP6_ECHO_REQUEST;
+    icmp6_packet.header.icmp6_code = 0;
+    icmp6_packet.header.icmp6_cksum = 0;
+    icmp6_packet.header.icmp6_id = static_cast<std::uint16_t>(getpid());
+    icmp6_packet.header.icmp6_seq = htons(m_sequence_num);
+
+    // Copy payload
+    std::ranges::copy(data.begin(), data.end(), std::back_inserter(icmp6_packet.payload));
+
+    // === Get source address chosen by kernel ===
+    struct sockaddr_in6 src_sockaddr{};
+    socklen_t len{ sizeof(src_sockaddr) };
+    if (getsockname(m_sockfd, reinterpret_cast<sockaddr*>(&src_sockaddr), &len) < 0) {
+        throw std::runtime_error("getsockname() failed: " + std::string(strerror(errno)));
+    }
+
+    const struct in6_addr& src_addr = src_sockaddr.sin6_addr;
+
+    icmp6_packet.header.icmp6_cksum = ICMPSocket::calculate_v6_checksum(icmp6_packet, src_addr, dst_addr);
+
+    return icmp6_packet;
+}
+
 void ICMPSocket::send(const void *data, const std::size_t size) const
 {
-    const ssize_t result{ ::sendto(m_sockfd, data, size, 0, reinterpret_cast<const sockaddr*>(&m_sockaddr), sizeof(m_sockaddr)) };
+    ssize_t result{ -1 };
+
+    if (m_ipver == IPVersion::V6) {
+        result = ::send(m_sockfd, data, size, 0);
+    }
+    else {
+        result = ::sendto(m_sockfd, data, size, 0, reinterpret_cast<const sockaddr*>(&m_sockaddr), sizeof(m_sockaddr));
+    }
+
     if (result == -1) {
-        perror("::sendto() failed");
+        perror("::send() / ::sendto() failed");
         throw std::runtime_error(simple_format("failed to send packet to address: ", m_readable_hostname));
     }
     else {
