@@ -10,7 +10,6 @@
 #include <vector>
 #include <cstdlib>
 #include <cstring>
-#include <cmath>
 
 #include <arpa/inet.h>
 #include <netdb.h>
@@ -50,11 +49,12 @@ secret -r -s <ip|hostname> [-l]
 -r : specifikace souboru pro přenos, může být zadán i s cestou (např. secret -r ../test.file)
 -s <ip|hostname> : ip adresa/hostname na kterou se má soubor zaslat
 -l : pokud je program spuštěn s tímto parametrem, jedná se o server, který naslouchá příchozím ICMP zprávám a ukládá soubor do stejného adresáře, kde byl spuštěn.)" << '\n';
+        exit(EXIT_SUCCESS);
     }
 
     if (args.is_listening_server) {
         const class ICMPServer server{};
-        server.run();
+        server.run(); // [[noreturn]]
     }
 
     if (args.hostname.empty()) {
@@ -70,12 +70,13 @@ secret -r -s <ip|hostname> [-l]
     class ICMPSocket icmp_socket{ args.hostname };
     class FileLoader file_loader{args.filepath_to_send };
 
-    const std::uint32_t file_chunk_amount{ static_cast<std::uint32_t>(std::ceil(file_loader.get_file_size() / static_cast<double>(ICMP_DATA_PAYLOAD))) };
+    const std::uintmax_t file_size{ file_loader.get_file_size() };
+    const std::uint32_t file_chunk_amount{ static_cast<std::uint32_t>((file_size + ICMP_DATA_PAYLOAD - 1) / ICMP_DATA_PAYLOAD) };
     LOG_INFO(simple_format("file data that will be sent per ICMP ping: ", ICMP_DATA_PAYLOAD));
     LOG_INFO(simple_format("amount of chunks to send: ", file_chunk_amount));
 
     const std::uint16_t filename_length{ static_cast<std::uint16_t>(args.filepath_to_send.filename().string().length()) };
-    const std::vector<std::byte> initial_message{ ClientSide::build_init_message(file_chunk_amount, file_loader.get_file_size(), filename_length, args.filepath_to_send.filename()) };
+    const std::vector<std::byte> initial_message{ ClientSide::build_init_message(file_chunk_amount, static_cast<std::uint32_t>(file_loader.get_file_size()), filename_length, args.filepath_to_send.filename()) };
 
     icmp_socket.ping(initial_message);
 
