@@ -10,6 +10,7 @@
 #include <array>
 #include <vector>
 #include <map>
+#include <span>
 #include <cstdint>
 
 #include "file_rebuilder.hpp"
