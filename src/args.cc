@@ -26,8 +26,8 @@
         if (std::string_view(argv[i]) == "-r") {
            ++i;
             if (i >= argc) {
-                std::cout << "-r flag expects argument of 'filepath'";
-                exit(EXIT_SUCCESS);
+                std::cerr << "-r flag expects argument of 'filepath'\n";
+                exit(EXIT_FAILURE);
             }
             std::filesystem::path file_to_send{ std::string(argv[i]) };
             if (!std::filesystem::exists(file_to_send)) {
@@ -44,8 +44,8 @@
         else if (std::string_view(argv[i]) == "-s") {
             ++i;
             if (i >= argc) {
-                std::cout << "-s flag expects argument of 'ip_address' or 'hostname'\n" ;
-                exit(EXIT_SUCCESS);
+                std::cerr << "-s flag expects argument of 'ip_address' or 'hostname'\n" ;
+                exit(EXIT_FAILURE);
             }
             args.hostname = std::string(argv[i]);
         }
