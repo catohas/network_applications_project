@@ -70,7 +70,7 @@ namespace ClientSide
     /*
      * FILE_DATA will have the length of 1024B subtracted by
      * 14B (ethernet header), 20B (IP header), 8B (ICMP header),
-     * 4B (MAGIC), (1B) Type, (4B) chunk num
+     * 4B (MAGIC), (1B) Type, (4B) chunk id
      * so => 973B data payload (982B data payload total with aux info)
      */
 
