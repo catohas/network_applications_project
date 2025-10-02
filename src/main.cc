@@ -10,6 +10,7 @@
 #include <vector>
 #include <cstdlib>
 #include <cstring>
+#include <cmath>
 
 #include <arpa/inet.h>
 #include <netdb.h>
@@ -71,20 +72,42 @@ secret -r -s <ip|hostname> [-l]
     class FileLoader file_loader{args.filepath_to_send };
 
     const std::uintmax_t file_size{ file_loader.get_file_size() };
+    if (file_size > MAX_FILE_SIZE) {
+        std::cerr << "Max supported file size is 4GiB\n";
+        exit(EXIT_FAILURE);
+    }
+
     const std::uint32_t file_chunk_amount{ static_cast<std::uint32_t>((file_size + ICMP_DATA_PAYLOAD - 1) / ICMP_DATA_PAYLOAD) };
     LOG_INFO(simple_format("file data that will be sent per ICMP ping: ", ICMP_DATA_PAYLOAD));
     LOG_INFO(simple_format("amount of chunks to send: ", file_chunk_amount));
 
     const std::uint16_t filename_length{ static_cast<std::uint16_t>(args.filepath_to_send.filename().string().length()) };
-    const std::vector<std::byte> initial_message{ ClientSide::build_init_message(file_chunk_amount, static_cast<std::uint32_t>(file_loader.get_file_size()), filename_length, args.filepath_to_send.filename()) };
+
+    const std::vector<std::byte> initial_message{
+        ClientSide::build_init_message(
+            file_chunk_amount,
+            static_cast<std::uint32_t>(file_loader.get_file_size()),
+            filename_length,
+            args.filepath_to_send.filename()
+        )
+    };
 
     icmp_socket.ping(initial_message);
 
-    std::vector<std::byte> chunk{ file_loader.get_chunk(ICMP_DATA_PAYLOAD) };
+    std::size_t icmp_data_payload_size{ 0 };
+    const enum IPVersion version{ icmp_socket.get_ip_version() };
+    if (version == IPVersion::V4) {
+        icmp_data_payload_size = ICMP_DATA_PAYLOAD;
+    }
+    else if (version == IPVersion::V6) {
+        icmp_data_payload_size = ICMP6_DATA_PAYLOAD;
+    }
+
+    std::vector<std::byte> chunk{ file_loader.get_chunk(icmp_data_payload_size) };
     std::uint32_t packet_counter{ 1 };
     while (!chunk.empty()) {
         icmp_socket.ping(ClientSide::build_data_message(packet_counter, chunk));
-        chunk = file_loader.get_chunk(ICMP_DATA_PAYLOAD);
+        chunk = file_loader.get_chunk(icmp_data_payload_size);
         packet_counter++;
     }
 
