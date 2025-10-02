@@ -8,7 +8,7 @@
 #include <iostream>
 #include <filesystem>
 
-#include "args.hpp"
+#include "args.hh"
 
 /*
  * ./secret -r <file> -s <ip|hostname> [-l]
@@ -19,45 +19,45 @@
 */
 [[nodiscard]] struct ParsedArgs parse_args(const int argc, char **argv)
 {
-    struct ParsedArgs args{};
-    
-    for (int i{ 1 }; i < argc; ++i) {
-        
-        if (std::string_view(argv[i]) == "-r") {
-           ++i;
-            if (i >= argc) {
-                std::cerr << "-r flag expects argument of 'filepath'\n";
-                exit(EXIT_FAILURE);
-            }
-            std::filesystem::path file_to_send{ std::string(argv[i]) };
-            if (!std::filesystem::exists(file_to_send)) {
-                std::cerr << "Please provide a path to an existing file\n";
-                exit(EXIT_FAILURE);
-            }
-            if (!std::filesystem::is_regular_file(file_to_send)) {
-                std::cerr << "Please provide a normal file\n";
-                exit(EXIT_FAILURE);
-            }
-            args.filepath_to_send = std::filesystem::path(std::string(argv[i]));
-        }
+	struct ParsedArgs args{};
 
-        else if (std::string_view(argv[i]) == "-s") {
-            ++i;
-            if (i >= argc) {
-                std::cerr << "-s flag expects argument of 'ip_address' or 'hostname'\n" ;
-                exit(EXIT_FAILURE);
-            }
-            args.hostname = std::string(argv[i]);
-        }
-        
-        else if (std::string_view(argv[i]) == "-l") {
-            args.is_listening_server = true;
-        }
-        
-        else if (std::string_view(argv[i]) == "-h") {
-            args.should_show_help_message = true;
-        }
-    }
-    
-    return args;
+	for (int i{ 1 }; i < argc; ++i) {
+
+		if (std::string_view(argv[i]) == "-r") {
+			++i;
+			if (i >= argc) {
+				std::cerr << "-r flag expects argument of 'filepath'\n";
+				exit(EXIT_FAILURE);
+			}
+			std::filesystem::path file_to_send{ std::string(argv[i]) };
+			if (!std::filesystem::exists(file_to_send)) {
+				std::cerr << "Please provide a path to an existing file\n";
+				exit(EXIT_FAILURE);
+			}
+			if (!std::filesystem::is_regular_file(file_to_send)) {
+				std::cerr << "Please provide a normal file\n";
+				exit(EXIT_FAILURE);
+			}
+			args.filepath_to_send = std::filesystem::path(std::string(argv[i]));
+		}
+
+		else if (std::string_view(argv[i]) == "-s") {
+			++i;
+			if (i >= argc) {
+				std::cerr << "-s flag expects argument of 'ip_address' or 'hostname'\n";
+				exit(EXIT_FAILURE);
+			}
+			args.hostname = std::string(argv[i]);
+		}
+
+		else if (std::string_view(argv[i]) == "-l") {
+			args.is_listening_server = true;
+		}
+
+		else if (std::string_view(argv[i]) == "-h") {
+			args.should_show_help_message = true;
+		}
+	}
+
+	return args;
 }

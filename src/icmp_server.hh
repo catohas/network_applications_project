@@ -7,12 +7,13 @@
 
 #pragma once
 
-class ICMPServer {
+class ICMPServer
+{
 public:
-    explicit ICMPServer();
-    [[noreturn]] void run() const;
-    ~ICMPServer();
+	explicit ICMPServer();
+	[[noreturn]] void run() const;
+	~ICMPServer();
 
 private:
-    int m_sockfd;
+	int m_sockfd;
 };

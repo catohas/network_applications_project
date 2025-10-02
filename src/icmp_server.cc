@@ -15,12 +15,12 @@
 #include <csignal>
 #include <fstream>
 
-#include "icmp_server.hpp"
-#include "icmp_socket.hpp"
-#include "file_rebuilder.hpp"
-#include "defines.hpp"
-#include "logger.hpp"
-#include "network_protocol.hpp"
+#include "icmp_server.hh"
+#include "icmp_socket.hh"
+#include "file_rebuilder.hh"
+#include "defines.hh"
+#include "logger.hh"
+#include "network_protocol.hh"
 
 /*
 static std::uint16_t calculate_v4_checksum(const void *data, std::size_t len)
@@ -41,68 +41,69 @@ static std::uint16_t calculate_v4_checksum(const void *data, std::size_t len)
 }
 */
 
-ICMPServer::ICMPServer() : m_sockfd{ -1 }
+ICMPServer::ICMPServer() :
+	m_sockfd{ -1 }
 {
-    m_sockfd = ::socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
-    if (m_sockfd < 0) {
-        perror("socket");
-        exit(EXIT_FAILURE);
-    }
+	m_sockfd = ::socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
+	if (m_sockfd < 0) {
+		perror("socket");
+		exit(EXIT_FAILURE);
+	}
 
-    std::cout << "ICMP socket opened. Listening for echo requests...\n";
+	std::cout << "ICMP socket opened. Listening for echo requests...\n";
 }
 
 [[noreturn]] void ICMPServer::run() const
 {
-    struct sockaddr_in sender_addr{};
-    socklen_t addr_len{ sizeof(sender_addr) };
+	struct sockaddr_in sender_addr{};
+	socklen_t addr_len{ sizeof(sender_addr) };
 
-    class ServerSide::Receiver receiver{};
+	class ServerSide::Receiver receiver{};
 
-    while (true) {
-        std::vector<std::byte> buffer(PACKET_SIZE);
+	while (true) {
+		std::vector<std::byte> buffer(PACKET_SIZE);
 
-        const ssize_t bytes_received{ ::recvfrom(
-            m_sockfd,
-            buffer.data(),
-            buffer.size(),
-            0,
-            reinterpret_cast<struct sockaddr*>(&sender_addr),
-            &addr_len
-        ) };
+		const ssize_t bytes_received{ ::recvfrom(
+				m_sockfd,
+				buffer.data(),
+				buffer.size(),
+				0,
+				reinterpret_cast<struct sockaddr *>(&sender_addr),
+				&addr_len
+				) };
 
-        if (bytes_received <= 0) {
-            continue;
-        }
+		if (bytes_received <= 0) {
+			continue;
+		}
 
-        if (static_cast<std::size_t>(bytes_received) < IP_HEADER_SIZE + sizeof(struct icmphdr)) {
-            std::cerr << "Received less than IP + ICMP header, ignoring...\n";
-            continue;
-        }
+		if (static_cast<std::size_t>(bytes_received) < IP_HEADER_SIZE + sizeof(struct icmphdr)) {
+			std::cerr << "Received less than IP + ICMP header, ignoring...\n";
+			continue;
+		}
 
-        const auto *icmp_req{ reinterpret_cast<struct icmphdr*>(buffer.data() + IP_HEADER_SIZE) };
+		const auto *icmp_req{ reinterpret_cast<struct icmphdr *>(buffer.data() + IP_HEADER_SIZE) };
 
-        if (icmp_req->type == ICMP_ECHO) {
-            const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
+		if (icmp_req->type == ICMP_ECHO) {
+			const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
 
-            // Extract ICMP payload into its own vector
-            std::vector<std::byte> payload(
-                buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr),
-                buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr) + payload_len
-            );
+			// Extract ICMP payload into its own vector
+			std::vector<std::byte> payload(
+					buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr),
+					buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr) + payload_len
+					);
 
-            LOG_DEBUG(simple_format("Received ICMP echo with payload_len=", payload_len));
+			LOG_DEBUG(simple_format("Received ICMP echo with payload_len=", payload_len));
 
-            // Let the receiver handle it
-            receiver.process_packet(payload);
+			// Let the receiver handle it
+			receiver.process_packet(payload);
 
-            if (receiver.is_complete()) {
-                receiver.save_file();
-                std::cout << "File received and saved. Exiting...\n";
-                exit(EXIT_SUCCESS);
-            }
-        }
-    }
+			if (receiver.is_complete()) {
+				receiver.save_file();
+				std::cout << "File received and saved. Exiting...\n";
+				exit(EXIT_SUCCESS);
+			}
+		}
+	}
 }
 
 /*
@@ -212,6 +213,6 @@ ICMPServer::ICMPServer() : m_sockfd{ -1 }
 
 ICMPServer::~ICMPServer()
 {
-    ::close(m_sockfd);
-    std::cout << "ICMP server stopped.\n";
+	::close(m_sockfd);
+	std::cout << "ICMP server stopped.\n";
 }

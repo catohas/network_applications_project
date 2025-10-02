@@ -11,10 +11,10 @@
 
 struct ParsedArgs
 {
-    std::filesystem::path filepath_to_send;
-    std::string hostname;
-    bool is_listening_server;
-    bool should_show_help_message;
+	std::filesystem::path filepath_to_send;
+	std::string hostname;
+	bool is_listening_server;
+	bool should_show_help_message;
 };
 
 struct ParsedArgs parse_args(const int argc, char **argv);
