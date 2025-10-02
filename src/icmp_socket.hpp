@@ -36,6 +36,7 @@ class ICMPSocket
 public:
     explicit ICMPSocket(const std::string& hostname);
     void ping(const std::vector<std::byte>& data);
+    [[nodiscard]] enum IPVersion get_ip_version() const;
     ~ICMPSocket();
 
 private:

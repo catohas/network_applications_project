@@ -195,6 +195,11 @@ ICMPSocket::ICMPSocket(const std::string& hostname)
     return icmp6_packet;
 }
 
+enum IPVersion ICMPSocket::get_ip_version() const
+{
+    return m_ipver;
+}
+
 void ICMPSocket::send(const void *data, const std::size_t size) const
 {
     ssize_t result{ -1 };
