@@ -22,3 +22,5 @@
 - [ ] use std::span properly
 - [ ] improve receive state machine error handling
 - [ ] change v6 checksum func to use append_bytes
+- [ ] check icmp checksum after receive
+- [ ] parsed ipv6 header seems wrong
