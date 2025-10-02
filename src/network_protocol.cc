@@ -5,6 +5,7 @@
  * Desc: Custom protocol for transferring files over ICMP echo pings
 */
 
+#include <algorithm>
 #include <vector>
 #include <cstdint>
 #include <span>
@@ -145,14 +146,14 @@ namespace ServerSide
 
     void Receiver::save_file() const
     {
-        if (m_rebuilder)
+        if (m_rebuilder) {
             m_rebuilder->save_file();
+        }
     }
 
     bool Receiver::check_magic(const std::span<const std::byte> s)
     {
-        return s.size() >= 4 &&
-            std::equal(s.begin(), s.begin() + 4, magic_number.begin());
+        return s.size() >= 4 && std::equal(s.begin(), s.begin() + 4, magic_number.begin());
     }
 
     void Receiver::handle_init(const std::span<const std::byte> s)
@@ -186,9 +187,7 @@ namespace ServerSide
         m_rebuilder = std::make_unique<FileRebuilder>(filename);
         m_chunk_map.clear();
 
-        std::cerr << "INIT received: file=" << filename
-                  << " chunks=" << m_expected_chunks
-                  << " size=" << m_total_size << "\n";
+        std::cerr << "INIT received: file=" << filename << " chunks=" << m_expected_chunks << " size=" << m_total_size << "\n";
 
         m_state = State::RECEIVING;
     }
@@ -246,15 +245,7 @@ namespace ServerSide
             reinterpret_cast<unsigned char *>(hash.data())
         );
 
-        /*
-        std::array<unsigned char, SHA256_DIGEST_LENGTH> actual{};
-        SHA256(reinterpret_cast<const unsigned char*>(reconstructed.data()),
-               reconstructed.size(),
-               actual.data());
-        */
-
-        const bool ok{ std::equal(m_expected_sha.begin(), m_expected_sha.end(), hash.begin()) };
-        if (ok) {
+        if (std::ranges::equal(m_expected_sha, hash)) {
             m_rebuilder->add_bytes(reconstructed);
             std::cout << "File received OK\n";
             m_state = State::COMPLETED;
