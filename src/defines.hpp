@@ -9,6 +9,8 @@
 
 #include <netinet/ip_icmp.h>
 
+constexpr std::uintmax_t MAX_FILE_SIZE{ 1ULL << 32 }; // 4 GiB
+
 constexpr std::size_t PACKET_SIZE{ 1024 };
 constexpr std::size_t ETHERNET_HEADER_SIZE{ 14 };
 
