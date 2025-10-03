@@ -54,7 +54,7 @@ secret -r -s <ip|hostname> [-l]
 	}
 
 	if (args.is_listening_server) {
-		const class ICMPServer server{};
+		class ICMPServer server{};
 		server.run(); // [[noreturn]]
 	}
 
@@ -92,18 +92,18 @@ secret -r -s <ip|hostname> [-l]
 
 	const std::uint16_t filename_length{ static_cast<std::uint16_t>(args.filepath_to_send.filename().string().length()) };
 
-	const std::vector<std::byte> initial_message{
+	const std::vector initial_message{
 		ClientSide::build_init_message(
 				file_chunk_amount,
 				static_cast<std::uint32_t>(file_loader.get_file_size()),
 				filename_length,
 				args.filepath_to_send.filename()
-				)
+		)
 	};
 
 	icmp_socket.ping(initial_message);
 
-	std::vector<std::byte> chunk{ file_loader.get_chunk(icmp_data_payload_size) };
+	std::vector chunk{ file_loader.get_chunk(icmp_data_payload_size) };
 	std::uint32_t packet_counter{ 1 };
 	while (!chunk.empty()) {
 		icmp_socket.ping(ClientSide::build_data_message(packet_counter, chunk));
@@ -111,7 +111,9 @@ secret -r -s <ip|hostname> [-l]
 		packet_counter++;
 	}
 
-	const std::vector<std::byte> final_message{ ClientSide::build_final_message(sha256_bytes(file_loader.get_file_bytes())) };
+	const std::vector final_message{
+		ClientSide::build_final_message(sha256_bytes(file_loader.get_file_bytes()))
+	};
 	icmp_socket.ping(final_message);
 
 	return EXIT_SUCCESS;
