@@ -104,18 +104,18 @@ namespace ServerSide
 {
 	void Receiver::process_packet(const std::vector<std::byte> &packet)
 	{
-		const std::span<const std::byte> s{ packet };
+		const std::span s{ packet };
 
 		if (packet.size() < 5) {
+			m_error_msg = "Received packet too short\n";
 			m_state = State::ERROR;
-			std::cerr << "Received packet too short\n";
-			return;
+			this->handle_error_state();
 		}
 
 		if (!check_magic(s)) {
-			std::cerr << "Received packet has bad magic number\n";
+			m_error_msg = "Received packet has bad magic number\n";
 			m_state = State::ERROR;
-			return;
+			this->handle_error_state();
 		}
 
 		const auto type{
@@ -136,7 +136,7 @@ namespace ServerSide
 				break;
 			default:
 				m_state = State::ERROR;
-				break;
+				this->handle_error_state();
 		}
 	}
 
@@ -152,9 +152,15 @@ namespace ServerSide
 		}
 	}
 
-	bool Receiver::check_magic(const std::span<const std::byte> s)
+	[[nodiscard]] bool Receiver::check_magic(const std::span<const std::byte> s)
 	{
 		return s.size() >= 4 && std::equal(s.begin(), s.begin() + 4, magic_number.begin());
+	}
+
+	[[noreturn]] void Receiver::handle_error_state() const
+	{
+		std::cerr << m_error_msg;
+		exit(EXIT_FAILURE);
 	}
 
 	void Receiver::handle_init(const std::span<const std::byte> s)
@@ -162,15 +168,15 @@ namespace ServerSide
 		LOG_INFO("handling init packet");
 
 		if (m_state != State::WAIT_INIT) {
-			std::cerr << "Unexpected INIT\n";
+			m_error_msg = "Unexpected INIT\n";
 			m_state = State::ERROR;
-			return;
+			this->handle_error_state();
 		}
 
 		if (s.size() < 15) {
-			std::cerr << "INIT too short\n";
+			m_error_msg = "INIT too short\n";
 			m_state = State::ERROR;
-			return;
+			this->handle_error_state();
 		}
 
 		m_expected_chunks = read_uint32(s.subspan(5, 4));
@@ -178,9 +184,9 @@ namespace ServerSide
 		const std::uint16_t fname_len{ read_uint16(s.subspan(13, 2)) };
 
 		if (static_cast<std::uint16_t>(s.size()) < 15 + fname_len) {
-			std::cerr << "INIT missing filename\n";
+			m_error_msg = "INIT missing filename\n";
 			m_state = State::ERROR;
-			return;
+			this->handle_error_state();
 		}
 
 		const std::string filename(reinterpret_cast<const char *>(s.subspan(15, fname_len).data()), fname_len);
@@ -188,7 +194,7 @@ namespace ServerSide
 		m_rebuilder = std::make_unique<FileRebuilder>(filename);
 		m_chunk_map.clear();
 
-		std::cerr << "INIT received: file=" << filename << " chunks=" << m_expected_chunks << " size=" << m_total_size << "\n";
+		std::cout << "INIT received: file=" << filename << " chunks=" << m_expected_chunks << " size=" << m_total_size << "\n";
 
 		m_state = State::RECEIVING;
 	}
@@ -197,10 +203,14 @@ namespace ServerSide
 	{
 		LOG_INFO("handling data packet");
 
-		if (m_state != State::RECEIVING)
+		if (m_state != State::RECEIVING) {
+			std::cerr << "Received DATA message before INIT, ignoring...\n";
 			return;
-		if (s.size() < 9)
+		}
+		if (s.size() < 9) {
+			std::cerr << "Received DATA message that is too small, ignoring...\n";
 			return;
+		}
 
 		const std::uint32_t chunk_id{ read_uint32(s.subspan(5, 4)) };
 		std::vector<std::byte> payload(s.begin() + 9, s.end());
@@ -215,10 +225,14 @@ namespace ServerSide
 	{
 		LOG_INFO("handling final packet");
 
-		if (m_state != State::RECEIVING)
+		if (m_state != State::RECEIVING) {
+			std::cerr << "Received FINAL message before INIT, ignoring...\n";
 			return;
-		if (s.size() < 37)
+		}
+		if (s.size() < 37) {
+			std::cerr << "Received FINAL message that is too small, ignoring...\n";
 			return;
+		}
 
 		m_expected_sha.assign(s.begin() + 5, s.begin() + 37);
 
@@ -226,12 +240,12 @@ namespace ServerSide
 		std::vector<std::byte> reconstructed{};
 		reconstructed.reserve(m_total_size);
 
-		for (std::uint32_t i = 0; i < m_expected_chunks; ++i) {
+		for (std::uint32_t i{ 0 }; i < m_expected_chunks; ++i) {
 			auto it{ m_chunk_map.find(i) };
 			if (it == m_chunk_map.end()) {
-				std::cerr << "Missing chunk " << i + 1 << "\n";
+				m_error_msg = std::string("Missing chunk: ", i + 1 + '\n');
 				m_state = State::ERROR;
-				return;
+				this->handle_error_state();
 			}
 			reconstructed.insert(reconstructed.end(), it->second.begin(), it->second.end());
 		}
@@ -256,8 +270,10 @@ namespace ServerSide
 			m_state = State::COMPLETED;
 		}
 		else {
-			std::cerr << "SHA256 Hash mismatch\n";
+			m_error_msg = "SHA256 Hash mismatch\n";
 			m_state = State::ERROR;
+			this->handle_error_state();
 		}
 	}
+
 } // namespace ServerSide

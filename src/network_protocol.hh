@@ -54,8 +54,10 @@ namespace ServerSide
 		std::uint32_t m_total_size{};
 		std::map<std::uint32_t, std::vector<std::byte>> m_chunk_map{};
 		std::vector<std::byte> m_expected_sha{};
+		std::string m_error_msg{};
 
-		static bool check_magic(const std::span<const std::byte> s);
+		[[nodiscard]] static bool check_magic(const std::span<const std::byte> s);
+		[[noreturn]] void handle_error_state() const;
 		void handle_init(const std::span<const std::byte> s);
 		void handle_data(const std::span<const std::byte> s);
 		void handle_final(const std::span<const std::byte> s);
