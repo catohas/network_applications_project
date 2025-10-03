@@ -7,13 +7,25 @@
 
 #pragma once
 
+#include <atomic>
+
 class ICMPServer
 {
 public:
 	explicit ICMPServer();
-	[[noreturn]] void run() const;
+	[[noreturn]] void run();
 	~ICMPServer();
 
 private:
-	int m_sockfd;
+	void listen_ipv4();
+	void listen_ipv6();
+
+	int m_sockfd_v4{ -1 };
+	int m_sockfd_v6{ -1 };
+	std::atomic<bool> m_active_set{ false };
+	std::atomic<int> m_active_family{ AF_UNSPEC };
+	std::atomic<int> m_active_sock{ -1 };
+
+	std::vector<std::byte> m_first_payload{};
+	std::atomic<bool> m_first_payload_ready{ false };
 };
