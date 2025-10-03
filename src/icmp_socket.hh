@@ -50,9 +50,9 @@ private:
 	[[nodiscard]] static std::uint16_t calculate_v4_checksum(const struct PingPacket &packet);
 	[[nodiscard]] static std::uint16_t calculate_v6_checksum(const V6_PingPacket &packet, const struct in6_addr &src_addr, const struct in6_addr &dst_addr);
 
-	int m_sockfd;
-	std::string m_readable_hostname;
-	std::uint16_t m_sequence_num;
+	int m_sockfd{ -1 };
+	std::uint16_t m_sequence_num{ 1 };
+	std::string m_readable_hostname{};
 	struct sockaddr_storage m_sockaddr{};
 	std::vector<std::byte> m_receive_buffer{};
 	enum IPVersion m_ipver{ IPVersion::Undefined };
