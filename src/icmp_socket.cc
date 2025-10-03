@@ -229,7 +229,7 @@ void ICMPSocket::receive(const std::size_t bytes)
 		std::cerr << "error: received 0 bytes\n";
 		return;
 	}
-	m_receive_buffer.resize(static_cast<std::size_t>(bytes_received));
+	//m_receive_buffer.resize(static_cast<std::size_t>(bytes_received));
 }
 
 /*[[nodiscard]] bool ICMPSocket::check_reply(
@@ -263,7 +263,7 @@ void ICMPSocket::receive(const std::size_t bytes)
 {
 	if (received.header.type != ICMP_ECHOREPLY) {
 		LOG_WARN(simple_format("received.header.type != ICMP_ECHOREPLY"));
-		LOG_DEBUG(simple_format("received.header.type == ", received.header.type));
+		LOG_DEBUG(simple_format("received.header.type == ", static_cast<int>(received.header.type)));
 		return false;
 	}
 	if (received.header.code != 0) {
@@ -289,7 +289,7 @@ void ICMPSocket::receive(const std::size_t bytes)
 {
 	if (received.header.icmp6_type != ICMP6_ECHO_REPLY) {
 		LOG_WARN(simple_format("received.header.icmp6_type != ICMP6_ECHO_REPLY"));
-		LOG_DEBUG(simple_format("received.header.icmp6_type == ", received.header.icmp6_type));
+		LOG_DEBUG(simple_format("received.header.icmp6_type == ", static_cast<int>(received.header.icmp6_type)));
 		return false;
 	}
 	if (received.header.icmp6_code != 0) {
@@ -372,10 +372,16 @@ void ICMPSocket::ping(const std::vector<std::byte> &data)
 			expected_bytes_to_receive = IP_HEADER_SIZE + sizeof(struct icmphdr) + std::get<struct PingPacket>(sent_packet).payload.size();
 		}
 		else if (m_ipver == IPVersion::V6) {
-			expected_bytes_to_receive = IP_HEADER_SIZE + sizeof(struct icmp6_hdr) + std::get<struct V6_PingPacket>(sent_packet).payload.size();
+			//expected_bytes_to_receive = IP6_HEADER_SIZE + sizeof(struct icmp6_hdr) + std::get<struct V6_PingPacket>(sent_packet).payload.size();
+			expected_bytes_to_receive = sizeof(struct icmp6_hdr) + std::get<struct V6_PingPacket>(sent_packet).payload.size();
 		}
 
-		// We get back the IP header (20 bytes (V4), 40 bytes (V6) + ICMP/ICMPV6 header (8 bytes) + rest of our payload
+		if (expected_bytes_to_receive == 0) {
+			LOG_ERROR("expected_bytes_to_receive is 0");
+			exit(EXIT_FAILURE);
+		}
+
+		// We get back the IP header (20 bytes (V4) or 40 bytes (V6) + ICMP/ICMPV6 header (8 bytes) + rest of our payload
 		this->receive(expected_bytes_to_receive);
 
 		const auto end_time{ std::chrono::steady_clock::now() };
@@ -384,7 +390,6 @@ void ICMPSocket::ping(const std::vector<std::byte> &data)
 		// this->receive resizes m_receive_buffer so this will always be true
 		if (m_receive_buffer.size() == expected_bytes_to_receive) {
 
-			//struct iphdr ip_header{};
 			if (m_ipver == IPVersion::V4) {
 				struct PingPacket received_packet{};
 				const std::size_t payload_len{ expected_bytes_to_receive - IP_HEADER_SIZE - sizeof(struct icmphdr) };
@@ -393,14 +398,7 @@ void ICMPSocket::ping(const std::vector<std::byte> &data)
 				std::memcpy(received_packet.payload.data(), &m_receive_buffer[IP_HEADER_SIZE + sizeof(struct icmphdr)], payload_len);
 
 				if (ICMPSocket::check_v4_reply(std::get<struct PingPacket>(sent_packet), received_packet)) {
-					//std::cout << "received_packet.header.un.frag.mtu: " << ntohs(received_packet.header.un.frag.mtu) << '\n';
-					//std::cout << "received_packet.header.un.echo.id: " << ntohs(received_packet.header.un.echo.id) << '\n';
-					std::cout << "received_packet.header.un.echo.sequence: " << ntohs(received_packet.header.un.echo.sequence) << '\n';
-
-					//std::cout << "received reply from: " << address << " time " << duration.count() << "ms\n";
 					std::cout << "received reply from: " << m_readable_hostname << " time " << duration.count() << "ms\n";
-
-					//std::cout << "seq id of reply " << ntohs(result.header.un.echo.sequence) << '\n';
 					return;
 				}
 				else {
@@ -411,10 +409,17 @@ void ICMPSocket::ping(const std::vector<std::byte> &data)
 			}
 			else if (m_ipver == IPVersion::V6) {
 				struct V6_PingPacket received_packet{};
+
+				/*
 				const std::size_t payload_len{ expected_bytes_to_receive - IP6_HEADER_SIZE - sizeof(struct icmp6_hdr) };
 				received_packet.payload.resize(payload_len);
 				std::memcpy(&received_packet.header, &m_receive_buffer[IP6_HEADER_SIZE], sizeof(struct icmp6_hdr));
 				std::memcpy(received_packet.payload.data(), &m_receive_buffer[IP6_HEADER_SIZE + sizeof(struct icmp6_hdr)], payload_len);
+				*/
+				const std::size_t payload_len{ expected_bytes_to_receive - sizeof(struct icmp6_hdr) };
+				received_packet.payload.resize(payload_len);
+				std::memcpy(&received_packet.header, &m_receive_buffer, sizeof(struct icmp6_hdr));
+				std::memcpy(received_packet.payload.data(), &m_receive_buffer[sizeof(struct icmp6_hdr)], payload_len);
 
 				if (ICMPSocket::check_v6_reply(std::get<struct V6_PingPacket>(sent_packet), received_packet)) {
 					std::cout << "received reply from: " << m_readable_hostname << " time " << duration.count() << "ms\n";
