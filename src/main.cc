@@ -77,8 +77,17 @@ secret -r -s <ip|hostname> [-l]
 		exit(EXIT_FAILURE);
 	}
 
-	const std::uint32_t file_chunk_amount{ static_cast<std::uint32_t>((file_size + ICMP_DATA_PAYLOAD - 1) / ICMP_DATA_PAYLOAD) };
-	LOG_INFO(simple_format("file data that will be sent per ICMP ping: ", ICMP_DATA_PAYLOAD));
+	std::size_t icmp_data_payload_size{ 0 };
+	const enum IPVersion version{ icmp_socket.get_ip_version() };
+	if (version == IPVersion::V4) {
+		icmp_data_payload_size = ICMP_DATA_PAYLOAD;
+	}
+	else if (version == IPVersion::V6) {
+		icmp_data_payload_size = ICMP6_DATA_PAYLOAD;
+	}
+
+	const std::uint32_t file_chunk_amount{ static_cast<std::uint32_t>((file_size + icmp_data_payload_size - 1) / icmp_data_payload_size) };
+	LOG_INFO(simple_format("file data that will be sent per ICMP ping: ", icmp_data_payload_size));
 	LOG_INFO(simple_format("amount of chunks to send: ", file_chunk_amount));
 
 	const std::uint16_t filename_length{ static_cast<std::uint16_t>(args.filepath_to_send.filename().string().length()) };
@@ -93,15 +102,6 @@ secret -r -s <ip|hostname> [-l]
 	};
 
 	icmp_socket.ping(initial_message);
-
-	std::size_t icmp_data_payload_size{ 0 };
-	const enum IPVersion version{ icmp_socket.get_ip_version() };
-	if (version == IPVersion::V4) {
-		icmp_data_payload_size = ICMP_DATA_PAYLOAD;
-	}
-	else if (version == IPVersion::V6) {
-		icmp_data_payload_size = ICMP6_DATA_PAYLOAD;
-	}
 
 	std::vector<std::byte> chunk{ file_loader.get_chunk(icmp_data_payload_size) };
 	std::uint32_t packet_counter{ 1 };
