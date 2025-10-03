@@ -1,9 +1,9 @@
 - [ ] help message and help flag handling
 - [ ] add noexcept to appropriate methods
 - [ ] remove unnecessary header imports
-- [ ] get rid of std::format, probably a good idea
+- [x] get rid of std::format, probably a good idea
 - [ ] split up private/public implementations of icmp_socket into different files
-- [ ] pid % 65535
+- [x] pid % 65535
 
 - ipv6 differences:
 - different icmp code/type
@@ -23,4 +23,5 @@
 - [ ] improve receive state machine error handling
 - [ ] change v6 checksum func to use append_bytes
 - [ ] check icmp checksum after receive
-- [ ] parsed ipv6 header seems wrong
+- [x] parsed ipv6 header seems wrong (it was)
+- [ ] trying to send exe by itself seems to cause chunk index error
