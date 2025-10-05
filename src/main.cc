@@ -15,6 +15,7 @@
 #include <arpa/inet.h>
 #include <netdb.h>
 #include <span>
+#include <thread>
 #include <netinet/ip_icmp.h>
 #include <sys/socket.h>
 #include <sys/types.h>
@@ -39,7 +40,7 @@ int main(const int argc, char **argv)
 {
 	if (geteuid() != 0) {
 		std::cerr << "Warning: This program requires root privileges for raw socket operations.\n";
-		exit(EXIT_FAILURE);
+		return EXIT_FAILURE;
 	}
 
 	const struct ParsedArgs args{ parse_args(argc, argv) };
@@ -50,22 +51,23 @@ secret -r -s <ip|hostname> [-l]
 -r : specifikace souboru pro přenos, může být zadán i s cestou (např. secret -r ../test.file)
 -s <ip|hostname> : ip adresa/hostname na kterou se má soubor zaslat
 -l : pokud je program spuštěn s tímto parametrem, jedná se o server, který naslouchá příchozím ICMP zprávám a ukládá soubor do stejného adresáře, kde byl spuštěn.)" << '\n';
-		exit(EXIT_SUCCESS);
+		return EXIT_SUCCESS;
 	}
 
 	if (args.is_listening_server) {
 		class ICMPServer server{};
-		server.run(); // [[noreturn]]
+		server.run();
+		return EXIT_SUCCESS;
 	}
 
 	if (args.hostname.empty()) {
 		std::cout << "Please provide -s <hostname> flag\n";
-		exit(EXIT_FAILURE);
+		return EXIT_FAILURE;
 	}
 
 	if (args.filepath_to_send.empty()) {
 		std::cout << "Please provide -r <file_path> flag\n";
-		exit(EXIT_FAILURE);
+		return EXIT_FAILURE;
 	}
 
 	class ICMPSocket icmp_socket{ args.hostname };
@@ -74,7 +76,7 @@ secret -r -s <ip|hostname> [-l]
 	const std::uintmax_t file_size{ file_loader.get_file_size() };
 	if (file_size > MAX_FILE_SIZE) {
 		std::cerr << "Max supported file size is 4GiB\n";
-		exit(EXIT_FAILURE);
+		return EXIT_FAILURE;
 	}
 
 	std::size_t icmp_data_payload_size{ 0 };
@@ -87,8 +89,8 @@ secret -r -s <ip|hostname> [-l]
 	}
 
 	const std::uint32_t file_chunk_amount{ static_cast<std::uint32_t>((file_size + icmp_data_payload_size - 1) / icmp_data_payload_size) };
-	LOG_INFO(simple_format("file data that will be sent per ICMP ping: ", icmp_data_payload_size));
-	LOG_INFO(simple_format("amount of chunks to send: ", file_chunk_amount));
+	LOG_INFO(simple_format("File data that will be sent per ICMP ping: ", icmp_data_payload_size));
+	LOG_INFO(simple_format("Amount of chunks to send: ", file_chunk_amount));
 
 	const std::uint16_t filename_length{ static_cast<std::uint16_t>(args.filepath_to_send.filename().string().length()) };
 
@@ -109,6 +111,7 @@ secret -r -s <ip|hostname> [-l]
 		icmp_socket.ping(ClientSide::build_data_message(packet_counter, chunk));
 		chunk = file_loader.get_chunk(icmp_data_payload_size);
 		packet_counter++;
+		std::this_thread::sleep_for(std::chrono::milliseconds(3));
 	}
 
 	const std::vector final_message{
