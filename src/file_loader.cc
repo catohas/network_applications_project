@@ -17,16 +17,16 @@ FileLoader::FileLoader(const std::string &filename)
 {
 	std::ifstream file(filename, std::ios::binary);
 	if (!file.is_open()) {
-		std::cerr << "failed to open input file: " << filename << '\n';
+		std::cerr << "Failed to open input file: " << filename << '\n';
 		exit(EXIT_FAILURE);
 	}
 	m_filestream = std::move(file);
-	LOG_INFO(simple_format("loaded input file: ", filename));
+	LOG_INFO(simple_format("Loaded input file: ", filename));
 
 	try {
 		const std::uintmax_t size{ std::filesystem::file_size(filename) };
 		m_filesize = size;
-		LOG_INFO(simple_format("loaded file size: ", m_filesize));
+		LOG_INFO(simple_format("Loaded file size: ", m_filesize, " Bytes"));
 
 		m_data.resize(m_filesize);
 
@@ -34,7 +34,7 @@ FileLoader::FileLoader(const std::string &filename)
 		m_filestream.read(reinterpret_cast<char *>(m_data.data()), m_filesize);
 
 		if (m_filestream.gcount() != static_cast<std::streamsize>(m_filesize)) {
-			std::cerr << "failed to read entire file into memory: " << filename << '\n';
+			std::cerr << "Failed to read entire file into memory: " << filename << '\n';
 			exit(EXIT_FAILURE);
 		}
 
@@ -42,7 +42,7 @@ FileLoader::FileLoader(const std::string &filename)
 		m_filestream.seekg(0, std::ios::beg);
 	}
 	catch (const std::filesystem::filesystem_error &e) {
-		std::cerr << "failed to read input file size: " << filename << '\n';
+		std::cerr << "Failed to read input file size: " << filename << '\n';
 		std::cerr << e.what() << '\n';
 		exit(EXIT_FAILURE);
 	}
