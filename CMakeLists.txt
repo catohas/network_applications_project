@@ -11,10 +11,11 @@ file(GLOB_RECURSE ISA_PROJECT_SRC
     "${CMAKE_CURRENT_SOURCE_DIR}/src/*.hpp"
 )
 
+option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" ON)
+
 find_package(OpenSSL REQUIRED)
 
 add_executable(isa_project_main ${ISA_PROJECT_SRC})
-target_sources(isa_project_main PRIVATE ${ISA_PROJECT_SRC})
 set_target_properties(isa_project_main PROPERTIES OUTPUT_NAME "secret")
 
 target_compile_definitions(isa_project_main PRIVATE
@@ -25,9 +26,19 @@ target_compile_definitions(isa_project_main PRIVATE
 target_compile_options(isa_project_main PRIVATE
     -Wall -Wextra -Wpedantic -Wshadow -Wconversion
     -Wformat=2 -Wcast-align -Wnull-dereference -Wdouble-promotion -Werror=vla
+    -g -O1
 )
 
-target_link_libraries(isa_project_main OpenSSL::SSL OpenSSL::Crypto)
+if(ENABLE_SANITIZERS)
+    message(STATUS "Building with sanitizers enabled (ASan + UBSan)")
+    target_compile_options(isa_project_main PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
+    target_link_options(isa_project_main PRIVATE -fsanitize=address,undefined)
+endif()
+
+target_link_libraries(isa_project_main
+        OpenSSL::SSL
+        OpenSSL::Crypto
+)
 
 # Debug build flags
 # target_compile_options(isa_project_main PRIVATE
