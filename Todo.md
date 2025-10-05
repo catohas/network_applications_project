@@ -25,3 +25,7 @@
 - [ ] check icmp checksum after receive
 - [x] parsed ipv6 header seems wrong (it was)
 - [ ] trying to send exe by itself seems to cause chunk index error
+
+- [ ] add timer for showing how long file transfer took
+- [ ] make the ICMP response check make sense
+- [ ] encrypt file when sending
