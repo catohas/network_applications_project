@@ -46,6 +46,7 @@ namespace ServerSide
 		void process_packet(const std::vector<std::byte> &packet);
 		[[nodiscard]] bool is_complete() const;
 		void save_file() const;
+		[[nodiscard]] std::string get_filename() const;
 
 	private:
 		enum State m_state{ State::WAIT_INIT };
@@ -54,6 +55,7 @@ namespace ServerSide
 		std::uint32_t m_total_size{};
 		std::map<std::uint32_t, std::vector<std::byte>> m_chunk_map{};
 		std::vector<std::byte> m_expected_sha{};
+		std::string m_filename{};
 		std::string m_error_msg{};
 
 		[[nodiscard]] static bool check_magic(const std::span<const std::byte> s);
@@ -61,6 +63,7 @@ namespace ServerSide
 		void handle_init(const std::span<const std::byte> s);
 		void handle_data(const std::span<const std::byte> s);
 		void handle_final(const std::span<const std::byte> s);
+
 
 	}; // class Receiver
 

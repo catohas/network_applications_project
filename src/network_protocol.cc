@@ -118,11 +118,7 @@ namespace ServerSide
 			this->handle_error_state();
 		}
 
-		const auto type{
-			static_cast<ClientSide::MessageType>(
-				std::to_integer<std::uint8_t>(s[4])
-			)
-		};
+		const auto type{ static_cast<ClientSide::MessageType>(std::to_integer<std::uint8_t>(s[4])) };
 
 		switch (type) {
 			case ClientSide::MessageType::INIT:
@@ -152,6 +148,11 @@ namespace ServerSide
 		}
 	}
 
+	[[nodiscard]] std::string Receiver::get_filename() const
+	{
+		return m_filename;
+	}
+
 	[[nodiscard]] bool Receiver::check_magic(const std::span<const std::byte> s)
 	{
 		return s.size() >= 4 && std::equal(s.begin(), s.begin() + 4, magic_number.begin());
@@ -160,6 +161,7 @@ namespace ServerSide
 	[[noreturn]] void Receiver::handle_error_state() const
 	{
 		std::cerr << m_error_msg;
+		std::cout << "File receive ERR\n";
 		exit(EXIT_FAILURE);
 	}
 
@@ -168,23 +170,34 @@ namespace ServerSide
 		LOG_INFO("handling init packet");
 
 		if (m_state != State::WAIT_INIT) {
-			m_error_msg = "Unexpected INIT\n";
+			m_error_msg = "Received unexpected init message\n";
 			m_state = State::ERROR;
 			this->handle_error_state();
 		}
 
 		if (s.size() < 15) {
-			m_error_msg = "INIT too short\n";
+			m_error_msg = "Received init message that is  too short (malformed init)\n";
 			m_state = State::ERROR;
 			this->handle_error_state();
 		}
 
 		m_expected_chunks = read_uint32(s.subspan(5, 4));
+		LOG_DEBUG(simple_format("m_expected_chunks: ", m_expected_chunks));
+
+		if (m_expected_chunks == 0) {
+			m_error_msg = "Received init message with chunk count 0 (malformed init)\n";
+			m_state = State::ERROR;
+			this->handle_error_state();
+		}
+
 		m_total_size = read_uint32(s.subspan(9, 4));
+		LOG_DEBUG(simple_format("m_total_size: ", m_total_size));
+
 		const std::uint16_t fname_len{ read_uint16(s.subspan(13, 2)) };
+		LOG_DEBUG(simple_format("fname_len: ", fname_len));
 
 		if (static_cast<std::uint16_t>(s.size()) < 15 + fname_len) {
-			m_error_msg = "INIT missing filename\n";
+			m_error_msg = "Received init message with missing filename (malformed init)\n";
 			m_state = State::ERROR;
 			this->handle_error_state();
 		}
@@ -192,6 +205,7 @@ namespace ServerSide
 		const std::string filename(reinterpret_cast<const char *>(s.subspan(15, fname_len).data()), fname_len);
 
 		m_rebuilder = std::make_unique<FileRebuilder>(filename);
+		m_filename = filename;
 		m_chunk_map.clear();
 
 		std::cout << "INIT received: file=" << filename << " chunks=" << m_expected_chunks << " size=" << m_total_size << "\n";
@@ -212,12 +226,25 @@ namespace ServerSide
 			return;
 		}
 
-		const std::uint32_t chunk_id{ read_uint32(s.subspan(5, 4)) };
-		std::vector<std::byte> payload(s.begin() + 9, s.end());
+		const std::uint32_t raw_chunk_id{ read_uint32(s.subspan(5, 4)) };
+		if (raw_chunk_id == 0) {
+			std::cerr << "Received chunk with id 0 (invalid id)\n";
+			exit(EXIT_FAILURE);
+		}
 
 		// chunks are indexed from 1 on the network, so here we subtract one
-		if (!m_chunk_map.contains(chunk_id - 1)) {
-			m_chunk_map[chunk_id - 1] = std::move(payload);
+		const std::uint32_t chunk_id{ raw_chunk_id - 1 };
+
+		if (m_expected_chunks != 0 && chunk_id >= m_expected_chunks) {
+			std::cerr << "Received chunk id " << raw_chunk_id << " (index " << chunk_id << ") - outside expected range 1.." << m_expected_chunks << "\n";
+			exit(EXIT_FAILURE);
+		}
+
+		std::vector payload(s.begin() + 9, s.end());
+
+		const auto res{ m_chunk_map.try_emplace(chunk_id, std::move(payload)) };
+		if (!res.second) {
+			std::cout << "Duplicated chunk id: " << raw_chunk_id << " ignored\n";
 		}
 	}
 
@@ -240,14 +267,18 @@ namespace ServerSide
 		std::vector<std::byte> reconstructed{};
 		reconstructed.reserve(m_total_size);
 
+		LOG_DEBUG(simple_format("m_chunk_map.size() (chunk received amount): ", m_chunk_map.size()));
+
 		for (std::uint32_t i{ 0 }; i < m_expected_chunks; ++i) {
-			auto it{ m_chunk_map.find(i) };
+			const auto it{ m_chunk_map.find(i) };
 			if (it == m_chunk_map.end()) {
-				m_error_msg = std::string("Missing chunk: ", i + 1 + '\n');
+				m_error_msg = std::string("Missing file chunk: ") + std::to_string(i) + '\n';
 				m_state = State::ERROR;
 				this->handle_error_state();
 			}
-			reconstructed.insert(reconstructed.end(), it->second.begin(), it->second.end());
+			else {
+				reconstructed.insert(reconstructed.end(), it->second.begin(), it->second.end());
+			}
 		}
 
 		// truncate if last chunk had padding
