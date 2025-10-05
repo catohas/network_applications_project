@@ -13,7 +13,7 @@ class ICMPServer
 {
 public:
 	explicit ICMPServer();
-	[[noreturn]] void run();
+	void run();
 	~ICMPServer();
 
 private:

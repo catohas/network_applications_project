@@ -46,41 +46,23 @@ ICMPServer::ICMPServer()
 {
 	m_sockfd_v4 = ::socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
 	if (m_sockfd_v4 < 0) {
+		std::cerr << "Failed to open IPv4 socket\n";
 		perror("IPv4 socket");
 		exit(EXIT_FAILURE);
 	}
 	else {
-		std::cout << "IPv4 socket opened...\n";
+		std::cout << "IPv4 socket opened, listening for ICMP requests...\n";
 	}
 
 	m_sockfd_v6 = ::socket(AF_INET6, SOCK_RAW, IPPROTO_ICMPV6);
 	if (m_sockfd_v6 < 0) {
+		std::cerr << "Failed to open IPv6 socket\n";
 		perror("IPv6 socket");
 		exit(EXIT_FAILURE);
 	}
 	else {
-		std::cout << "IPv6 socket opened...\n";
+		std::cout << "IPv6 socket opened, listening for ICMPv6 requests...\n";
 	}
-
-	if (m_sockfd_v4 < 0) {
-		std::cerr << "Failed to open IPv4 socket\n";
-		exit(EXIT_FAILURE);
-	}
-
-	if (m_sockfd_v6 < 0) {
-		std::cerr << "Failed to open IPv6 socket\n";
-		exit(EXIT_FAILURE);
-	}
-
-	/*
-	m_sockfd = ::socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
-	if (m_sockfd < 0) {
-		perror("socket");
-		exit(EXIT_FAILURE);
-	}
-	*/
-
-	//std::cout << "ICMP socket opened. Listening for echo requests...\n";
 
 }
 
@@ -170,7 +152,7 @@ void ICMPServer::listen_ipv6()
 	}
 }
 
-[[noreturn]] void ICMPServer::run()
+void ICMPServer::run()
 {
 	std::thread t4, t6;
 	if (m_sockfd_v4 >= 0)
@@ -188,18 +170,20 @@ void ICMPServer::listen_ipv6()
 
 	// close the other socket
 	if (m_active_family == AF_INET && m_sockfd_v6 >= 0) {
+		::shutdown(m_sockfd_v6, SHUT_RDWR);
 		::close(m_sockfd_v6);
 		m_sockfd_v6 = -1;
 	}
 	if (m_active_family == AF_INET6 && m_sockfd_v4 >= 0) {
+		::shutdown(m_sockfd_v4, SHUT_RDWR);
 		::close(m_sockfd_v4);
 		m_sockfd_v4 = -1;
 	}
 
 	if (t4.joinable())
-		t4.detach();
+		t4.join();
 	if (t6.joinable())
-		t6.detach();
+		t6.join();
 
 	ServerSide::Receiver receiver{};
 	if (m_first_payload_ready.load() && !m_first_payload.empty()) {
@@ -225,12 +209,13 @@ void ICMPServer::listen_ipv6()
 		}
 
 		if (m_active_family == AF_INET) {
+
 			if (static_cast<std::size_t>(bytes_received) < IP_HEADER_SIZE + sizeof(struct icmphdr)) {
 				std::cerr << "Received bytes too short for IPv4 ICMP\n";
 				continue;
 			}
 
-			const auto *icmp_req = reinterpret_cast<struct icmphdr *>(buffer.data() + IP_HEADER_SIZE);
+			const auto *icmp_req{ reinterpret_cast<struct icmphdr *>(buffer.data() + IP_HEADER_SIZE) };
 
 			if (icmp_req->type == ICMP_ECHO) {
 				std::cout << "IPv4 echo received (payload length="
@@ -247,21 +232,21 @@ void ICMPServer::listen_ipv6()
 
 				if (receiver.is_complete()) {
 					receiver.save_file();
-					std::cout << "File received and saved. Exiting...\n";
-					::close(m_sockfd_v4);
-					exit(EXIT_SUCCESS);
+					std::cout << "File (" << receiver.get_filename() << ") saved. Exiting...\n";
+					break;
 				}
 
 			}
 
 		}
 		else if (m_active_family == AF_INET6) {
+
 			if (static_cast<size_t>(bytes_received) < sizeof(struct icmp6_hdr)) {
 				std::cerr << "Too short for IPv6 ICMP\n";
 				continue;
 			}
 
-			const auto *icmp6_req = reinterpret_cast<struct icmp6_hdr *>(buffer.data());
+			const auto *icmp6_req{ reinterpret_cast<struct icmp6_hdr *>(buffer.data()) };
 
 			if (icmp6_req->icmp6_type == ICMP6_ECHO_REQUEST) {
 				std::cout << "IPv6 echo received (payload length="
@@ -278,9 +263,8 @@ void ICMPServer::listen_ipv6()
 
 				if (receiver.is_complete()) {
 					receiver.save_file();
-					std::cout << "File received and saved. Exiting...\n";
-					::close(m_sockfd_v6);
-					exit(EXIT_SUCCESS);
+					std::cout << "File (" << receiver.get_filename() << ") saved. Exiting...\n";
+					break;
 				}
 
 			}
@@ -339,6 +323,15 @@ void ICMPServer::listen_ipv6()
 	}
 	*/
 
+}
+
+ICMPServer::~ICMPServer()
+{
+	if (m_sockfd_v4 >= 0)
+		::close(m_sockfd_v4);
+	if (m_sockfd_v6 >= 0)
+		::close(m_sockfd_v6);
+	std::cout << "ICMP server stopped.\n";
 }
 
 /*
@@ -445,9 +438,3 @@ void ICMPServer::listen_ipv6()
     exit(EXIT_SUCCESS);
 }
 */
-
-ICMPServer::~ICMPServer()
-{
-	//::close(m_sockfd);
-	std::cout << "ICMP server stopped.\n";
-}
