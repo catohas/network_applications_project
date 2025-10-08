@@ -23,6 +23,7 @@
 
 #include "logger.hh"
 #include "icmp_socket.hh"
+#include "utils.hh"
 
 ICMPSocket::ICMPSocket(const std::string &hostname)
 {
@@ -82,23 +83,28 @@ ICMPSocket::ICMPSocket(const std::string &hostname)
 	pseudo_hdr.next_header = IPPROTO_ICMPV6; // 58
 
 	// flatten into temporary buffer
-	std::vector<std::uint8_t> buf{};
+	//std::vector<std::uint8_t> buf{};
+	std::vector<std::byte> buf{};
+
 	buf.reserve(sizeof(pseudo_hdr) + sizeof(packet.header) + packet.payload.size());
 
 	// pseudo-header
-	buf.insert(buf.end(),
+	/*buf.insert(buf.end(),
 	           reinterpret_cast<const std::uint8_t *>(&pseudo_hdr),
-	           reinterpret_cast<const std::uint8_t *>(&pseudo_hdr) + sizeof(pseudo_hdr));
+	           reinterpret_cast<const std::uint8_t *>(&pseudo_hdr) + sizeof(pseudo_hdr));*/
+	append_bytes(buf, &pseudo_hdr, sizeof(pseudo_hdr));
 
 	// icmp6 header
-	buf.insert(buf.end(),
+	/*buf.insert(buf.end(),
 	           reinterpret_cast<const std::uint8_t *>(&packet.header),
-	           reinterpret_cast<const std::uint8_t *>(&packet.header) + sizeof(packet.header));
+	           reinterpret_cast<const std::uint8_t *>(&packet.header) + sizeof(packet.header));*/
+	append_bytes(buf, &packet.header, sizeof(packet.header));
 
 	// payload
-	buf.insert(buf.end(),
+	/*buf.insert(buf.end(),
 	           reinterpret_cast<const std::uint8_t *>(packet.payload.data()),
-	           reinterpret_cast<const std::uint8_t *>(packet.payload.data()) + packet.payload.size());
+	           reinterpret_cast<const std::uint8_t *>(packet.payload.data()) + packet.payload.size());*/
+	append_bytes(buf, packet.payload.data(), packet.payload.size());
 
 	std::uint32_t sum{ 0 };
 	auto *data{ reinterpret_cast<const std::uint16_t *>(buf.data()) };
@@ -112,7 +118,8 @@ ICMPSocket::ICMPSocket(const std::string &hostname)
 	}
 
 	if (buf.size() % 2 == 1) { // odd byte left
-		sum += buf.back() << 8;
+		//sum += buf.back() << 8;
+		sum += static_cast<std::uint32_t>(buf.back()) << 8;
 		if (sum & 0x10000) {
 			sum = (sum & 0xFFFF) + 1;
 		}
