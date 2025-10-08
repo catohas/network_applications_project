@@ -1,4 +1,4 @@
-- [ ] help message and help flag handling
+- [x] help message and help flag handling
 - [ ] add noexcept to appropriate methods
 - [ ] remove unnecessary header imports
 - [x] get rid of std::format, probably a good idea
@@ -12,7 +12,7 @@
 
 - [ ] make listener server print out more info about received packet
 - [ ] make up my mind with the checksum function
-- [ ] server has to probably expect either v4/v6 icmp messages without prior knowledge
+- [x] server has to probably expect either v4/v6 icmp messages without prior knowledge
 - [ ] remove unused files/functions
 - [ ] check assignment for mandatory requirements
 - [ ] move methods that do not need to be public to private
@@ -20,13 +20,13 @@
 - [ ] add doxygen comments to methods
 - [ ] check how to use noexcept properly
 - [ ] use std::span properly
-- [ ] improve receive state machine error handling
+- [x] improve receive state machine error handling
 - [ ] change v6 checksum func to use append_bytes
 - [ ] check icmp checksum after receive
 - [x] parsed ipv6 header seems wrong (it was)
-- [ ] trying to send exe by itself seems to cause chunk index error
+- [x] trying to send exe by itself seems to cause chunk index error (there was no set delay between packets)
 
 - [ ] add timer for showing how long file transfer took
 - [ ] make the ICMP response check make sense
 - [ ] encrypt file when sending
-- [ ] if no args provided show help
+- [x] if no args provided show help
