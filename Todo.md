@@ -29,3 +29,4 @@
 - [ ] add timer for showing how long file transfer took
 - [ ] make the ICMP response check make sense
 - [ ] encrypt file when sending
+- [ ] if no args provided show help
