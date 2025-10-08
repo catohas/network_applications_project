@@ -59,5 +59,10 @@
 		}
 	}
 
+	// user ran program without args or only with help arg
+	if (!args.is_listening_server && args.filepath_to_send.empty() && args.hostname.empty()) {
+		args.should_show_help_message = true;
+	}
+
 	return args;
 }
