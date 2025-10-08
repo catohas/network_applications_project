@@ -287,15 +287,7 @@ namespace ServerSide
 			reconstructed.resize(m_total_size);
 		}
 
-		// compute SHA256
-		std::vector<std::byte> hash(SHA256_DIGEST_LENGTH);
-		SHA256(
-				reinterpret_cast<const unsigned char *>(reconstructed.data()),
-				reconstructed.size(),
-				reinterpret_cast<unsigned char *>(hash.data())
-				);
-
-		if (std::ranges::equal(m_expected_sha, hash)) {
+		if (std::ranges::equal(m_expected_sha, sha256_bytes(reconstructed))) {
 			m_rebuilder->add_bytes(reconstructed);
 			std::cout << "File received OK\n";
 			m_state = State::COMPLETED;
