@@ -37,6 +37,11 @@ public:
 	explicit ICMPSocket(const std::string &hostname);
 	void ping(const std::vector<std::byte> &data);
 	[[nodiscard]] enum IPVersion get_ip_version() const;
+
+	ICMPSocket(const ICMPSocket &other) = delete;
+	ICMPSocket operator=(const ICMPSocket &other) = delete;
+	ICMPSocket(ICMPSocket &&other) = delete;
+	ICMPSocket &operator=(ICMPSocket &&other) = delete;
 	~ICMPSocket();
 
 private:

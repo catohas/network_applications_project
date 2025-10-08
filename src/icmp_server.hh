@@ -14,6 +14,11 @@ class ICMPServer
 public:
 	explicit ICMPServer();
 	void run();
+
+	ICMPServer(const ICMPServer &other) = delete;
+	ICMPServer operator=(const ICMPServer &other) = delete;
+	ICMPServer(ICMPServer &&other) = delete;
+	ICMPServer &operator=(ICMPServer &&other) = delete;
 	~ICMPServer();
 
 private:
@@ -26,6 +31,6 @@ private:
 	std::atomic<int> m_active_family{ AF_UNSPEC };
 	std::atomic<int> m_active_sock{ -1 };
 
-	std::vector<std::byte> m_first_payload{};
 	std::atomic<bool> m_first_payload_ready{ false };
+	std::vector<std::byte> m_first_payload{};
 };
