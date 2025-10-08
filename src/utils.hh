@@ -10,8 +10,16 @@
 #include <vector>
 #include <span>
 #include <arpa/inet.h>
+#include <openssl/sha.h>
 
 #include "logger.hh"
+
+inline std::vector<std::byte> sha256_bytes(const std::vector<std::byte> &data)
+{
+	std::vector<std::byte> hash(SHA256_DIGEST_LENGTH);
+	SHA256(reinterpret_cast<const unsigned char *>(data.data()), data.size(), reinterpret_cast<unsigned char *>(hash.data()));
+	return hash;
+}
 
 inline void print_buffer(const std::vector<std::byte> &buffer)
 {
