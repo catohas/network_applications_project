@@ -1,7 +1,7 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: args.hpp
+ * File: args.hh
  * Desc: Argument parser header file
 */
 

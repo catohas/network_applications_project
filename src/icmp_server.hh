@@ -1,7 +1,7 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: icmp_server.hpp
+ * File: icmp_server.hh
  * Desc: ICMP response server header
 */
 

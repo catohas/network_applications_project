@@ -1,7 +1,7 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: icmp_socket.hpp
+ * File: icmp_socket.hh
  * Desc: Hostname to IP resolver
 */
 

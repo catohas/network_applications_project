@@ -1,7 +1,7 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: defines.hpp
+ * File: defines.hh
  * Desc: Important definitions
 */
 

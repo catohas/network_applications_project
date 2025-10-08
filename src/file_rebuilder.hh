@@ -1,7 +1,7 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: file_rebuilder.hpp
+ * File: file_rebuilder.hh
  * Desc: Header for class that rebuilds files byte vectors
 */
 

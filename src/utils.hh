@@ -1,7 +1,7 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: utils.hpp
+ * File: utils.hh
  * Desc: Useful utility functions
 */
 

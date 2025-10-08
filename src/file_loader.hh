@@ -1,7 +1,7 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: file_loader.hpp
+ * File: file_loader.hh
  * Desc: Header file for chunk by chunk file loader
 */
 

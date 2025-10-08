@@ -1,7 +1,7 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: network_protocol.hpp
+ * File: network_protocol.hh
  * Desc: Custom protocol header for transferring files over ICMP echo pings
 */
 
