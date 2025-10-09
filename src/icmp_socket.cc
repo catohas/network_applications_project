@@ -78,32 +78,22 @@ ICMPSocket::ICMPSocket(const std::string &hostname)
 
 	pseudo_hdr.src = src_addr;
 	pseudo_hdr.dst = dst_addr;
-	pseudo_hdr.length = htonl(sizeof(packet.header) + packet.payload.size());
+	pseudo_hdr.length = htonl(static_cast<std::uint32_t>(sizeof(packet.header) + packet.payload.size()));
 	pseudo_hdr.zero[0] = pseudo_hdr.zero[1] = pseudo_hdr.zero[2] = 0;
-	pseudo_hdr.next_header = IPPROTO_ICMPV6; // 58
+	pseudo_hdr.next_header = IPPROTO_ICMPV6;
 
 	// flatten into temporary buffer
-	//std::vector<std::uint8_t> buf{};
 	std::vector<std::byte> buf{};
 
 	buf.reserve(sizeof(pseudo_hdr) + sizeof(packet.header) + packet.payload.size());
 
 	// pseudo-header
-	/*buf.insert(buf.end(),
-	           reinterpret_cast<const std::uint8_t *>(&pseudo_hdr),
-	           reinterpret_cast<const std::uint8_t *>(&pseudo_hdr) + sizeof(pseudo_hdr));*/
 	append_bytes(buf, &pseudo_hdr, sizeof(pseudo_hdr));
 
 	// icmp6 header
-	/*buf.insert(buf.end(),
-	           reinterpret_cast<const std::uint8_t *>(&packet.header),
-	           reinterpret_cast<const std::uint8_t *>(&packet.header) + sizeof(packet.header));*/
 	append_bytes(buf, &packet.header, sizeof(packet.header));
 
 	// payload
-	/*buf.insert(buf.end(),
-	           reinterpret_cast<const std::uint8_t *>(packet.payload.data()),
-	           reinterpret_cast<const std::uint8_t *>(packet.payload.data()) + packet.payload.size());*/
 	append_bytes(buf, packet.payload.data(), packet.payload.size());
 
 	std::uint32_t sum{ 0 };
@@ -118,7 +108,6 @@ ICMPSocket::ICMPSocket(const std::string &hostname)
 	}
 
 	if (buf.size() % 2 == 1) { // odd byte left
-		//sum += buf.back() << 8;
 		sum += static_cast<std::uint32_t>(buf.back()) << 8;
 		if (sum & 0x10000) {
 			sum = (sum & 0xFFFF) + 1;
@@ -231,8 +220,8 @@ void ICMPSocket::receive(const std::size_t bytes)
 	m_receive_buffer.resize(bytes);
 	const ssize_t bytes_received{ ::recvfrom(m_sockfd, m_receive_buffer.data(), m_receive_buffer.size(), 0, nullptr, nullptr) };
 	if (bytes_received <= 0) {
-		std::cerr << "error: received 0 bytes\n";
-		return;
+		perror("error when receiving (recvfrom)");
+		exit(EXIT_FAILURE);
 	}
 	m_receive_buffer.resize(static_cast<std::size_t>(bytes_received));
 }
