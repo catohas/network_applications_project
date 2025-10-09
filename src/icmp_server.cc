@@ -21,6 +21,7 @@
 #include "file_rebuilder.hh"
 #include "defines.hh"
 #include "logger.hh"
+#include "receiver.hh"
 #include "network_protocol.hh"
 
 ICMPServer::ICMPServer()
@@ -199,7 +200,7 @@ void ICMPServer::run()
 			const auto *icmp_req{ reinterpret_cast<struct icmphdr *>(buffer.data() + IP_HEADER_SIZE) };
 
 			if (icmp_req->type == ICMP_ECHO) {
-				std::cout << "IPv4 echo received (payload length="
+				std::cout << "IPv4 echo received (" << bytes_received << "B) (payload length="
 						<< (bytes_received - IP_HEADER_SIZE - sizeof(*icmp_req))
 						<< ")\n";
 
@@ -230,7 +231,7 @@ void ICMPServer::run()
 			const auto *icmp6_req{ reinterpret_cast<struct icmp6_hdr *>(buffer.data()) };
 
 			if (icmp6_req->icmp6_type == ICMP6_ECHO_REQUEST) {
-				std::cout << "IPv6 echo received (payload length="
+				std::cout << "IPv6 echo received (" << bytes_received << "B) (payload length="
 						<< (bytes_received - sizeof(*icmp6_req))
 						<< ")\n";
 
