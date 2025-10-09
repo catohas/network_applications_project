@@ -1,0 +1,55 @@
+/*
+ * VUT FIT (2025/2026) September
+ * Author: Petr Hron (xhronpe00)
+ * File: receiver.hh
+ * Desc: Server side logic for receiving ICMP data packets
+*/
+
+#pragma once
+
+#include <vector>
+#include <span>
+#include <map>
+#include <cstdint>
+#include <memory>
+
+#include "file_rebuilder.hh"
+
+namespace ServerSide
+{
+	enum class State : std::uint8_t
+	{
+		WAIT_INIT,
+		RECEIVING,
+		COMPLETED,
+		ERROR
+	};
+
+	class Receiver
+	{
+	public:
+		void process_packet(const std::vector<std::byte> &packet);
+		[[nodiscard]] bool is_complete() const;
+		void save_file() const;
+		[[nodiscard]] std::string get_filename() const;
+
+	private:
+		enum State m_state{ State::WAIT_INIT };
+		std::unique_ptr<FileRebuilder> m_rebuilder{};
+		std::uint32_t m_expected_chunks{};
+		std::uint32_t m_total_size{};
+		std::map<std::uint32_t, std::vector<std::byte>> m_chunk_map{};
+		std::vector<std::byte> m_expected_sha{};
+		std::string m_filename{};
+		std::string m_error_msg{};
+
+		[[nodiscard]] static bool check_magic(const std::span<const std::byte> s);
+		[[noreturn]] void handle_error_state() const;
+		void handle_init(const std::span<const std::byte> s);
+		void handle_data(const std::span<const std::byte> s);
+		void handle_final(const std::span<const std::byte> s);
+
+
+	}; // class Receiver
+
+} // namespace ServerSide
