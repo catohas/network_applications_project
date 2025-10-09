@@ -11,6 +11,7 @@
 #include <span>
 #include <arpa/inet.h>
 #include <openssl/sha.h>
+#include <cstring>
 
 #include "logger.hh"
 
@@ -19,6 +20,26 @@ inline std::vector<std::byte> sha256_bytes(const std::vector<std::byte> &data)
 	std::vector<std::byte> hash(SHA256_DIGEST_LENGTH);
 	SHA256(reinterpret_cast<const unsigned char *>(data.data()), data.size(), reinterpret_cast<unsigned char *>(hash.data()));
 	return hash;
+}
+
+inline std::uint16_t read_uint16(const std::span<const std::byte> s)
+{
+	if (s.size() < sizeof(std::uint16_t)) {
+		throw std::runtime_error("read_uint16: span too small");
+	}
+	std::uint16_t val{};
+	std::memcpy(&val, s.data(), sizeof(val));
+	return ntohs(val);
+}
+
+inline std::uint32_t read_uint32(const std::span<const std::byte> s)
+{
+	if (s.size() < sizeof(std::uint32_t)) {
+		throw std::runtime_error("read_uint32: span too small");
+	}
+	std::uint32_t val{};
+	std::memcpy(&val, s.data(), sizeof(val));
+	return ntohl(val);
 }
 
 inline void print_buffer(const std::vector<std::byte> &buffer)
