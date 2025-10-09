@@ -23,25 +23,6 @@
 #include "logger.hh"
 #include "network_protocol.hh"
 
-/*
-static std::uint16_t calculate_v4_checksum(const void *data, std::size_t len)
-{
-    uint32_t sum{ 0 };
-    const auto *buf{ static_cast<const std::uint16_t*>(data) };
-    while (len > 1) {
-        sum += *buf++;
-        len -= 2;
-    }
-    if (len == 1) {
-        sum += *reinterpret_cast<const std::uint8_t*>(buf);
-    }
-    while (sum >> 16) {
-        sum = (sum & 0xFFFF) + (sum >> 16);
-    }
-    return static_cast<std::uint16_t>(~sum);
-}
-*/
-
 ICMPServer::ICMPServer()
 {
 	m_sockfd_v4 = ::socket(AF_INET, SOCK_RAW, IPPROTO_ICMP);
