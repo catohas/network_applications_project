@@ -18,15 +18,8 @@ endif()
 
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
 
-#option(ENABLE_SANITIZERS "Enable AddressSanitizer and UndefinedBehaviorSanitizer" ON)
-
 add_executable(isa_project_main ${ISA_PROJECT_SRC})
 set_target_properties(isa_project_main PROPERTIES OUTPUT_NAME "secret")
-
-target_compile_definitions(isa_project_main PRIVATE
-    _GNU_SOURCE
-    _POSIX_C_SOURCE=200809L
-)
 
 target_compile_options(isa_project_main PRIVATE
     -Wall -Wextra -Wpedantic -Wshadow -Wconversion
@@ -51,32 +44,7 @@ endif()
 
 find_package(OpenSSL REQUIRED)
 
-#if(ENABLE_SANITIZERS)
-    #message(STATUS "Building with sanitizers enabled (ASan + UBSan)")
-    #target_compile_options(isa_project_main PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
-    #target_link_options(isa_project_main PRIVATE -fsanitize=address,undefined)
-#endif()
-
 target_link_libraries(isa_project_main
         OpenSSL::SSL
         OpenSSL::Crypto
 )
-
-# Debug build flags
-# target_compile_options(isa_project_main PRIVATE
-#     $<$<CONFIG:Debug>:-O0 -g -fsanitize=address,undefined,leak>
-# )
-# target_link_options(isa_project_main PRIVATE
-#     $<$<CONFIG:Debug>:-fsanitize=address,undefined,leak>
-# )
-
-# Release build flags
-# target_compile_options(isa_project_main PRIVATE
-#     $<$<CONFIG:Release>:-O2 -march=native -flto>
-# )
-# target_link_options(isa_project_main PRIVATE
-#     $<$<CONFIG:Release>:-flto>
-# )
-
-# find_package(Threads REQUIRED)
-# target_link_libraries(isa_project_main PRIVATE Threads::Threads)
