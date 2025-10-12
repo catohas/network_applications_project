@@ -13,6 +13,7 @@
 #include <netinet/ip.h>
 
 #include "network_protocol.hh"
+#include "encryption.hh"
 #include "utils.hh"
 
 namespace ClientSide
@@ -55,7 +56,7 @@ namespace ClientSide
 		append_bytes(buffer, magic_number);
 		append_bytes(buffer, static_cast<std::uint8_t>(MessageType::DATA));
 		append_bytes(buffer, chunk_id);
-		append_bytes(buffer, file_data);
+		append_bytes(buffer, aes_encrypt(file_data));
 		return buffer;
 	}
 
