@@ -30,14 +30,15 @@ namespace ServerSide
 	public:
 		void process_packet(const std::vector<std::byte> &packet);
 		[[nodiscard]] bool is_complete() const;
-		void save_file() const;
 		[[nodiscard]] std::string get_filename() const;
+		[[nodiscard]] std::uint32_t get_expected_chunks() const;
+		void save_file() const;
 
 	private:
 		enum State m_state{ State::WAIT_INIT };
 		std::unique_ptr<FileRebuilder> m_rebuilder{};
 		std::uint32_t m_expected_chunks{};
-		std::uint32_t m_total_size{};
+		std::uint32_t m_expected_total_size{};
 		std::map<std::uint32_t, std::vector<std::byte>> m_chunk_map{};
 		std::vector<std::byte> m_expected_sha{};
 		std::string m_filename{};
@@ -48,7 +49,6 @@ namespace ServerSide
 		void handle_init(const std::span<const std::byte> s);
 		void handle_data(const std::span<const std::byte> s);
 		void handle_final(const std::span<const std::byte> s);
-
 
 	}; // class Receiver
 

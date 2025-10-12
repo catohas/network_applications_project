@@ -12,6 +12,8 @@
 #include "logger.hh"
 #include "receiver.hh"
 
+#include "encryption.hh"
+
 namespace ServerSide
 {
 	void Receiver::process_packet(const std::vector<std::byte> &packet)
@@ -25,7 +27,7 @@ namespace ServerSide
 		}
 
 		if (!check_magic(s)) {
-			m_error_msg = "Received packet has bad magic number\n";
+			m_error_msg = "Received packet has a bad magic number.\n";
 			m_state = State::ERROR;
 			this->handle_error_state();
 		}
@@ -58,6 +60,11 @@ namespace ServerSide
 		if (m_rebuilder) {
 			m_rebuilder->save_file();
 		}
+	}
+
+	[[nodiscard]] std::uint32_t Receiver::get_expected_chunks() const
+	{
+		return m_expected_chunks;
 	}
 
 	[[nodiscard]] std::string Receiver::get_filename() const
@@ -102,8 +109,8 @@ namespace ServerSide
 			this->handle_error_state();
 		}
 
-		m_total_size = read_uint32(s.subspan(9, 4));
-		LOG_DEBUG(simple_format("m_total_size: ", m_total_size));
+		m_expected_total_size = read_uint32(s.subspan(9, 4));
+		LOG_DEBUG(simple_format("m_expected_total_size: ", m_expected_total_size));
 
 		const std::uint16_t fname_len{ read_uint16(s.subspan(13, 2)) };
 		LOG_DEBUG(simple_format("fname_len: ", fname_len));
@@ -120,15 +127,13 @@ namespace ServerSide
 		m_filename = filename;
 		m_chunk_map.clear();
 
-		std::cout << "INIT received: file=" << filename << " chunks=" << m_expected_chunks << " size=" << m_total_size << "\n";
+		std::cout << "INIT message received: filename=" << filename << " file_chunks=" << m_expected_chunks << " file_size=" << m_expected_total_size << "\n";
 
 		m_state = State::RECEIVING;
 	}
 
 	void Receiver::handle_data(const std::span<const std::byte> s)
 	{
-		LOG_INFO("handling data packet");
-
 		if (m_state != State::RECEIVING) {
 			std::cerr << "Received DATA message before INIT, ignoring...\n";
 			return;
@@ -154,7 +159,7 @@ namespace ServerSide
 
 		std::vector payload(s.begin() + 9, s.end());
 
-		const auto res{ m_chunk_map.try_emplace(chunk_id, std::move(payload)) };
+		const auto res{ m_chunk_map.try_emplace(chunk_id, std::move(aes_decrypt(payload))) };
 		if (!res.second) {
 			std::cout << "Duplicated chunk id: " << raw_chunk_id << " ignored\n";
 		}
@@ -177,10 +182,12 @@ namespace ServerSide
 
 		// rebuild file from ordered chunks
 		std::vector<std::byte> reconstructed{};
-		reconstructed.reserve(m_total_size);
+		reconstructed.reserve(m_expected_total_size);
 
 		LOG_DEBUG(simple_format("m_chunk_map.size() (chunk received amount): ", m_chunk_map.size()));
-		std::cout << "received " << m_chunk_map.size() << " chunks\n";
+
+		std::cout << "FINAL message received.\n";
+		std::cout << "Received " << m_chunk_map.size() << " file chunks.\n";
 
 		for (std::uint32_t i{ 0 }; i < m_expected_chunks; ++i) {
 			const auto it{ m_chunk_map.find(i) };
@@ -195,9 +202,9 @@ namespace ServerSide
 		}
 
 		// truncate if last chunk had padding
-		if (reconstructed.size() > m_total_size) {
-			LOG_INFO(simple_format("truncating chunk with length: ", reconstructed.size(), " to: ", m_total_size));
-			reconstructed.resize(m_total_size);
+		if (reconstructed.size() > m_expected_total_size) {
+			LOG_INFO(simple_format("truncating chunk with length: ", reconstructed.size(), " to: ", m_expected_total_size));
+			reconstructed.resize(m_expected_total_size);
 		}
 
 		if (std::ranges::equal(m_expected_sha, sha256_bytes(reconstructed))) {
