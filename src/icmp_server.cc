@@ -136,7 +136,8 @@ void ICMPServer::listen_ipv6()
 
 void ICMPServer::run()
 {
-	std::thread t4, t6;
+	std::thread t4{};
+	std::thread t6{};
 	if (m_sockfd_v4 >= 0)
 		t4 = std::thread(&ICMPServer::listen_ipv4, this);
 	if (m_sockfd_v6 >= 0)
@@ -167,12 +168,33 @@ void ICMPServer::run()
 	if (t6.joinable())
 		t6.join();
 
-	ServerSide::Receiver receiver{};
+	class ServerSide::Receiver receiver{};
 	if (m_first_payload_ready.load() && !m_first_payload.empty()) {
 		receiver.process_packet(m_first_payload);
 	}
 
-	while (true) {
+	std::size_t print_step_size = 0;
+	const std::size_t expected_message_amount = receiver.get_expected_chunks() + 1; // +1 for final message
+	if (expected_message_amount <= 30) {
+		std::cout << "Expecting " << expected_message_amount << " ICMP messages, will print every received message\n";
+		print_step_size = 1;
+	}
+	else if (expected_message_amount <= 300) {
+		std::cout << "Expecting " << expected_message_amount << " ICMP messages, will print every 10 received messages\n";
+		print_step_size = 10;
+	}
+	else if (expected_message_amount <= 3000) {
+		std::cout << "Expecting " << expected_message_amount << " ICMP messages, will print every 100 received messages\n";
+		print_step_size = 100;
+	}
+	else {
+		std::cout << "Expecting " << expected_message_amount << " ICMP messages, will print every 1000 received messages\n";
+		print_step_size = 1000;
+	}
+
+	std::size_t current_icmp_msg_id = 1;
+
+	while (!receiver.is_complete()) {
 		struct sockaddr_storage sender_addr{};
 		socklen_t addr_len{ sizeof(sender_addr) };
 		std::vector<std::byte> buffer(PACKET_SIZE);
@@ -187,6 +209,7 @@ void ICMPServer::run()
 				);
 
 		if (bytes_received <= 0) {
+			perror("error when receiving (recvfrom)");
 			continue;
 		}
 
@@ -200,9 +223,12 @@ void ICMPServer::run()
 			const auto *icmp_req{ reinterpret_cast<struct icmphdr *>(buffer.data() + IP_HEADER_SIZE) };
 
 			if (icmp_req->type == ICMP_ECHO) {
-				std::cout << "IPv4 echo received (" << bytes_received << "B) (payload length="
-						<< (bytes_received - IP_HEADER_SIZE - sizeof(*icmp_req))
-						<< ")\n";
+
+				if (current_icmp_msg_id % print_step_size == 0) {
+					std::cout << "IPv4 echo received (" << bytes_received << "B) (payload length="
+							<< (bytes_received - IP_HEADER_SIZE - sizeof(*icmp_req))
+							<< ") (" << current_icmp_msg_id << '/' << expected_message_amount << ")\n";
+				}
 
 				const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
 				std::vector payload(
@@ -211,19 +237,12 @@ void ICMPServer::run()
 						);
 
 				receiver.process_packet(payload);
-
-				if (receiver.is_complete()) {
-					receiver.save_file();
-					std::cout << "File (" << receiver.get_filename() << ") saved. Exiting...\n";
-					break;
-				}
-
 			}
 
 		}
 		else if (m_active_family == AF_INET6) {
 
-			if (static_cast<size_t>(bytes_received) < sizeof(struct icmp6_hdr)) {
+			if (static_cast<std::size_t>(bytes_received) < sizeof(struct icmp6_hdr)) {
 				std::cerr << "Too short for IPv6 ICMP\n";
 				continue;
 			}
@@ -231,9 +250,12 @@ void ICMPServer::run()
 			const auto *icmp6_req{ reinterpret_cast<struct icmp6_hdr *>(buffer.data()) };
 
 			if (icmp6_req->icmp6_type == ICMP6_ECHO_REQUEST) {
-				std::cout << "IPv6 echo received (" << bytes_received << "B) (payload length="
-						<< (bytes_received - sizeof(*icmp6_req))
-						<< ")\n";
+
+				if (current_icmp_msg_id % print_step_size == 0) {
+					std::cout << "IPv6 echo received (" << bytes_received << "B) (payload length="
+							<< (bytes_received - sizeof(*icmp6_req))
+							<< ")\n";
+				}
 
 				const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - sizeof(struct icmp6_hdr) };
 				std::vector payload(
@@ -242,16 +264,14 @@ void ICMPServer::run()
 						);
 
 				receiver.process_packet(payload);
-
-				if (receiver.is_complete()) {
-					receiver.save_file();
-					std::cout << "File (" << receiver.get_filename() << ") saved. Exiting...\n";
-					break;
-				}
-
 			}
 		}
+
+		current_icmp_msg_id++;
 	}
+
+	receiver.save_file();
+	std::cout << "File (" << receiver.get_filename() << ") saved. Exiting...\n";
 
 	/*
 	struct sockaddr_in sender_addr{};
