@@ -73,17 +73,20 @@ inline void append_bytes(std::vector<std::byte> &out, const void *data, const st
 
 inline void append_bytes(std::vector<std::byte> &out, const std::uint8_t value)
 {
-	append_bytes(out, &value, sizeof(value));
+	const auto *const ptr{ reinterpret_cast<const std::byte *>(&value) };
+	out.insert(out.end(), ptr, ptr + sizeof(value));
 }
 
 inline void append_bytes(std::vector<std::byte> &out, const std::uint16_t value)
 {
 	const std::uint16_t net_value{ htons(value) };
-	append_bytes(out, &net_value, sizeof(net_value));
+	const auto *const ptr{ reinterpret_cast<const std::byte *>(&net_value) };
+	out.insert(out.end(), ptr, ptr + sizeof(net_value));
 }
 
 inline void append_bytes(std::vector<std::byte> &out, const std::uint32_t value)
 {
 	const std::uint32_t net_value{ htonl(value) };
-	append_bytes(out, &net_value, sizeof(net_value));
+	const auto *const ptr{ reinterpret_cast<const std::byte *>(&net_value) };
+	out.insert(out.end(), ptr, ptr + sizeof(net_value));
 }
