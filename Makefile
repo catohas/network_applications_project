@@ -22,7 +22,7 @@ OBJS_ASAN := $(patsubst $(SRC_DIR)/%.cc,$(BUILD_DIR_ASAN)/%.o,$(SRCS))
 all: release
 
 .PHONY: release
-release: CXXFLAGS += -O3 -DNDEBUG
+release: CXXFLAGS += -O2 -DNDEBUG
 release: $(TARGET)
 
 $(TARGET): $(OBJS_RELEASE)
@@ -57,7 +57,6 @@ $(BUILD_DIR_ASAN)/%.o: $(SRC_DIR)/%.cc
 
 .PHONY: clean
 clean:
-	@echo "Cleaning build artifacts..."
 	rm -rf build $(TARGET) $(TARGET)_debug $(TARGET)_asan
 
 .PHONY: help
