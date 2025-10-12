@@ -28,5 +28,7 @@
 
 - [ ] add timer for showing how long file transfer took
 - [ ] make the ICMP response check make sense
-- [ ] encrypt file when sending
+- [x] encrypt file when sending
 - [x] if no args provided show help
+- [ ] packets with wrong magic numbers should be ignored probably
+- [ ] rename icmp socket to icmp client
