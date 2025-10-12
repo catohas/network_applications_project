@@ -15,9 +15,9 @@
 #include <netdb.h>
 
 #include "logger.hh"
-#include "icmp_socket.hh"
+#include "icmp_client.hh"
 
-void ICMPSocket::resolve_hostname(const std::string &hostname)
+void ICMPClient::resolve_hostname(const std::string &hostname)
 {
 	int status{};
 	struct addrinfo hints{};
