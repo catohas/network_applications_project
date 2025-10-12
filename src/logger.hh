@@ -49,7 +49,6 @@ inline void log_message(const std::string &level, const std::string &file, const
 			<< "\n";
 }
 
-#define DEBUG
 #define FILENAME_WITHOUT_FULLPATH std::filesystem::path(__FILE__).filename().string()
 
 #ifdef DEBUG
