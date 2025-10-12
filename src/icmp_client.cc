@@ -1,7 +1,7 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: icmp_socket.cc
+ * File: icmp_client.cc
  * Desc: ICMP wrapper around the socket API with useful utility methods
 */
 
@@ -22,10 +22,10 @@
 #include <netinet/ip6.h>
 
 #include "logger.hh"
-#include "icmp_socket.hh"
+#include "icmp_client.hh"
 #include "utils.hh"
 
-ICMPSocket::ICMPSocket(const std::string &hostname)
+ICMPClient::ICMPClient(const std::string &hostname)
 {
 	this->resolve_hostname(hostname);
 
@@ -65,7 +65,7 @@ ICMPSocket::ICMPSocket(const std::string &hostname)
 	LOG_INFO(simple_format("Created socket, sockfd: ", m_sockfd));
 }
 
-[[nodiscard]] std::uint16_t ICMPSocket::calculate_v6_checksum(const V6_PingPacket &packet, const struct in6_addr &src_addr, const struct in6_addr &dst_addr)
+[[nodiscard]] std::uint16_t ICMPClient::calculate_v6_checksum(const V6_PingPacket &packet, const struct in6_addr &src_addr, const struct in6_addr &dst_addr)
 {
 	struct
 	{
@@ -118,7 +118,7 @@ ICMPSocket::ICMPSocket(const std::string &hostname)
 	return htons(~sum & 0xFFFF);
 }
 
-[[nodiscard]] std::uint16_t ICMPSocket::calculate_v4_checksum(const PingPacket &packet)
+[[nodiscard]] std::uint16_t ICMPClient::calculate_v4_checksum(const PingPacket &packet)
 {
 	std::uint32_t sum{ 0 };
 
@@ -153,18 +153,18 @@ ICMPSocket::ICMPSocket(const std::string &hostname)
 	return static_cast<std::uint16_t>(~sum);
 }
 
-[[nodiscard]] struct PingPacket ICMPSocket::build_icmp_packet(const std::vector<std::byte> &data) const
+[[nodiscard]] struct PingPacket ICMPClient::build_icmp_packet(const std::vector<std::byte> &data) const
 {
 	struct PingPacket icmp_packet{};
 	icmp_packet.header.type = ICMP_ECHO;
 	icmp_packet.header.un.echo.id = static_cast<std::uint16_t>(getpid());
 	icmp_packet.header.un.echo.sequence = htons(m_sequence_num);
 	std::ranges::copy(data.begin(), data.end(), std::back_inserter(icmp_packet.payload));
-	icmp_packet.header.checksum = ICMPSocket::calculate_v4_checksum(icmp_packet);
+	icmp_packet.header.checksum = ICMPClient::calculate_v4_checksum(icmp_packet);
 	return icmp_packet;
 }
 
-[[nodiscard]] struct V6_PingPacket ICMPSocket::build_icmp6_packet(const std::vector<std::byte> &data, const in6_addr &dst_addr) const
+[[nodiscard]] struct V6_PingPacket ICMPClient::build_icmp6_packet(const std::vector<std::byte> &data, const in6_addr &dst_addr) const
 {
 	struct V6_PingPacket icmp6_packet{};
 
@@ -187,17 +187,17 @@ ICMPSocket::ICMPSocket(const std::string &hostname)
 
 	const struct in6_addr &src_addr = src_sockaddr.sin6_addr;
 
-	icmp6_packet.header.icmp6_cksum = ICMPSocket::calculate_v6_checksum(icmp6_packet, src_addr, dst_addr);
+	icmp6_packet.header.icmp6_cksum = ICMPClient::calculate_v6_checksum(icmp6_packet, src_addr, dst_addr);
 
 	return icmp6_packet;
 }
 
-enum IPVersion ICMPSocket::get_ip_version() const
+enum IPVersion ICMPClient::get_ip_version() const
 {
 	return m_ipver;
 }
 
-void ICMPSocket::send(const void *data, const std::size_t size) const
+void ICMPClient::send(const void *data, const std::size_t size) const
 {
 	ssize_t result{ -1 };
 
@@ -217,7 +217,7 @@ void ICMPSocket::send(const void *data, const std::size_t size) const
 	}
 }
 
-void ICMPSocket::receive(const std::size_t bytes)
+void ICMPClient::receive(const std::size_t bytes)
 {
 	m_receive_buffer.resize(bytes);
 	const ssize_t bytes_received{ ::recvfrom(m_sockfd, m_receive_buffer.data(), m_receive_buffer.size(), 0, nullptr, nullptr) };
@@ -228,7 +228,7 @@ void ICMPSocket::receive(const std::size_t bytes)
 	m_receive_buffer.resize(static_cast<std::size_t>(bytes_received));
 }
 
-/*[[nodiscard]] bool ICMPSocket::check_reply(
+/*[[nodiscard]] bool ICMPClient::check_reply(
     const PingPacket& sent,
     const PingPacket& received,
     int expected_id,
@@ -255,7 +255,7 @@ void ICMPSocket::receive(const std::size_t bytes)
     return true;
 }*/
 
-[[nodiscard]] bool ICMPSocket::check_v4_reply(const PingPacket &sent, const PingPacket &received)
+[[nodiscard]] bool ICMPClient::check_v4_reply(const PingPacket &sent, const PingPacket &received)
 {
 	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
 	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
@@ -289,7 +289,7 @@ void ICMPSocket::receive(const std::size_t bytes)
 	return true;
 }
 
-[[nodiscard]] bool ICMPSocket::check_v6_reply(const V6_PingPacket &sent, const V6_PingPacket &received)
+[[nodiscard]] bool ICMPClient::check_v6_reply(const V6_PingPacket &sent, const V6_PingPacket &received)
 {
 
 	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
@@ -324,7 +324,7 @@ void ICMPSocket::receive(const std::size_t bytes)
 	return true;
 }
 
-void ICMPSocket::ping(const std::vector<std::byte> &data)
+void ICMPClient::ping(const std::vector<std::byte> &data)
 {
 	using namespace std::chrono_literals;
 	constexpr std::chrono::milliseconds timeout{ 2500ms };
@@ -408,7 +408,7 @@ void ICMPSocket::ping(const std::vector<std::byte> &data)
 				std::memcpy(&received_packet.header, &m_receive_buffer[IP_HEADER_SIZE], sizeof(struct icmphdr));
 				std::memcpy(received_packet.payload.data(), &m_receive_buffer[IP_HEADER_SIZE + sizeof(struct icmphdr)], payload_len);
 
-				if (ICMPSocket::check_v4_reply(std::get<struct PingPacket>(sent_packet), received_packet)) {
+				if (ICMPClient::check_v4_reply(std::get<struct PingPacket>(sent_packet), received_packet)) {
 					std::cout << "received reply from: " << m_readable_hostname << " time " << duration.count() << "ms\n";
 					return;
 				}
@@ -426,7 +426,7 @@ void ICMPSocket::ping(const std::vector<std::byte> &data)
 				std::memcpy(&received_packet.header, m_receive_buffer.data(), sizeof(struct icmp6_hdr));
 				std::memcpy(received_packet.payload.data(), m_receive_buffer.data() + sizeof(struct icmp6_hdr), payload_len);
 
-				if (ICMPSocket::check_v6_reply(std::get<struct V6_PingPacket>(sent_packet), received_packet)) {
+				if (ICMPClient::check_v6_reply(std::get<struct V6_PingPacket>(sent_packet), received_packet)) {
 					std::cout << "received reply from: " << m_readable_hostname << " time " << duration.count() << "ms\n";
 					return;
 				}
@@ -464,7 +464,7 @@ void ICMPSocket::ping(const std::vector<std::byte> &data)
 			}*/
 
 			/*
-			if (ICMPSocket::check_reply(sent_packet, received_packet)) {
+			if (ICMPClient::check_reply(sent_packet, received_packet)) {
 			    //std::cout << "received_packet.header.un.frag.mtu: " << ntohs(received_packet.header.un.frag.mtu) << '\n';
 			    //std::cout << "received_packet.header.un.echo.id: " << ntohs(received_packet.header.un.echo.id) << '\n';
 			    std::cout << "received_packet.header.un.echo.sequence: " << ntohs(received_packet.header.un.echo.sequence) << '\n';
@@ -487,7 +487,7 @@ void ICMPSocket::ping(const std::vector<std::byte> &data)
 	std::cout << "ping to address " << m_readable_hostname << " timed out, failed to receive response after " << timeout.count() << "ms\n";
 }
 
-ICMPSocket::~ICMPSocket()
+ICMPClient::~ICMPClient()
 {
 	::close(m_sockfd);
 	LOG_INFO("Closed socket!");

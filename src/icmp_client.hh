@@ -1,8 +1,8 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: icmp_socket.hh
- * Desc: Hostname to IP resolver
+ * File: icmp_client.hh
+ * Desc: ICMP client header
 */
 
 #pragma once
@@ -31,18 +31,18 @@ struct V6_PingPacket
 
 enum class IPVersion { Undefined, V4, V6 };
 
-class ICMPSocket
+class ICMPClient
 {
 public:
-	explicit ICMPSocket(const std::string &hostname);
+	explicit ICMPClient(const std::string &hostname);
 	void ping(const std::vector<std::byte> &data);
 	[[nodiscard]] enum IPVersion get_ip_version() const;
 
-	ICMPSocket(const ICMPSocket &other) = delete;
-	ICMPSocket operator=(const ICMPSocket &other) = delete;
-	ICMPSocket(ICMPSocket &&other) = delete;
-	ICMPSocket &operator=(ICMPSocket &&other) = delete;
-	~ICMPSocket();
+	ICMPClient(const ICMPClient &other) = delete;
+	ICMPClient operator=(const ICMPClient &other) = delete;
+	ICMPClient(ICMPClient &&other) = delete;
+	ICMPClient &operator=(ICMPClient &&other) = delete;
+	~ICMPClient();
 
 private:
 	void resolve_hostname(const std::string &hostname);
