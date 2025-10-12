@@ -17,7 +17,7 @@
 #include <fstream>
 
 #include "icmp_server.hh"
-#include "icmp_socket.hh"
+#include "icmp_client.hh"
 #include "file_rebuilder.hh"
 #include "defines.hh"
 #include "logger.hh"
@@ -272,58 +272,6 @@ void ICMPServer::run()
 
 	receiver.save_file();
 	std::cout << "File (" << receiver.get_filename() << ") saved. Exiting...\n";
-
-	/*
-	struct sockaddr_in sender_addr{};
-	socklen_t addr_len{ sizeof(sender_addr) };
-
-	class ServerSide::Receiver receiver{};
-
-	while (true) {
-		std::vector<std::byte> buffer(PACKET_SIZE);
-
-		const ssize_t bytes_received{ ::recvfrom(
-				m_sockfd,
-				buffer.data(),
-				buffer.size(),
-				0,
-				reinterpret_cast<struct sockaddr *>(&sender_addr),
-				&addr_len
-				) };
-
-		if (bytes_received <= 0) {
-			continue;
-		}
-
-		if (static_cast<std::size_t>(bytes_received) < IP_HEADER_SIZE + sizeof(struct icmphdr)) {
-			std::cerr << "Received less than IP + ICMP header, ignoring...\n";
-			continue;
-		}
-
-		const auto *icmp_req{ reinterpret_cast<struct icmphdr *>(buffer.data() + IP_HEADER_SIZE) };
-
-		if (icmp_req->type == ICMP_ECHO) {
-			const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
-
-			// Extract ICMP payload into its own vector
-			std::vector<std::byte> payload(
-					buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr),
-					buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr) + payload_len
-					);
-
-			LOG_DEBUG(simple_format("Received ICMP echo with payload_len=", payload_len));
-
-			// Let the receiver handle it
-			receiver.process_packet(payload);
-
-			if (receiver.is_complete()) {
-				receiver.save_file();
-				std::cout << "File received and saved. Exiting...\n";
-				exit(EXIT_SUCCESS);
-			}
-		}
-	}
-	*/
 
 }
 
