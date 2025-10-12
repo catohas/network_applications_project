@@ -49,19 +49,13 @@ inline void print_buffer(const std::vector<std::byte> &buffer)
 	std::ios old_cout_state(nullptr);
 	old_cout_state.copyfmt(std::cout);
 
+	std::cout << std::hex << std::uppercase << std::setfill('0');
 	for (const auto &byte : buffer) {
-		std::cout << "0x" << std::hex << std::uppercase << std::setfill('0') << std::setw(2) << static_cast<int>(byte);
-		std::cout << ' ';
+		std::cout << "0x" << std::setw(2) << static_cast<int>(byte) << ' ';
 	}
-	std::cout << '\n';
+	std::cout << std::dec << '\n';
 
 	std::cout.copyfmt(old_cout_state);
-
-	std::cout << "| buffer as chars: (";
-	for (const auto &byte : buffer) {
-		std::cout << static_cast<char>(byte);
-	}
-	std::cout << ")\n";
 }
 
 template <typename T>
@@ -73,7 +67,7 @@ void append_bytes(std::vector<std::byte> &out, const T &container)
 
 inline void append_bytes(std::vector<std::byte> &out, const void *data, const std::size_t size)
 {
-	const auto ptr{ static_cast<const std::byte *>(data) };
+	const auto *const ptr{ static_cast<const std::byte *>(data) };
 	out.insert(out.end(), ptr, ptr + size);
 }
 
