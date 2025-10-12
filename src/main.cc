@@ -22,7 +22,8 @@
 #include <unistd.h>
 
 #include "args.hh"
-#include "icmp_socket.hh"
+#include "encryption.hh"
+#include "icmp_client.hh"
 #include "icmp_server.hh"
 #include "file_loader.hh"
 #include "network_protocol.hh"
@@ -73,7 +74,7 @@ int main(const int argc, char **argv)
 		return EXIT_FAILURE;
 	}
 
-	class ICMPSocket icmp_socket{ args.hostname };
+	class ICMPClient icmp_client{ args.hostname };
 	class FileLoader file_loader{ args.filepath_to_send };
 
 	const std::uintmax_t file_size{ file_loader.get_file_size() };
@@ -83,7 +84,7 @@ int main(const int argc, char **argv)
 	}
 
 	std::size_t icmp_data_payload_size{ 0 };
-	const enum IPVersion version{ icmp_socket.get_ip_version() };
+	const enum IPVersion version{ icmp_client.get_ip_version() };
 	if (version == IPVersion::V4) {
 		icmp_data_payload_size = ICMP_DATA_PAYLOAD;
 	}
@@ -105,21 +106,21 @@ int main(const int argc, char **argv)
 				args.filepath_to_send.filename()
 				)
 	};
-	icmp_socket.ping(initial_message);
+	icmp_client.ping(initial_message);
 
 	std::vector chunk{ file_loader.get_chunk(icmp_data_payload_size) };
 	std::uint32_t packet_counter{ 1 };
 	while (!chunk.empty()) {
-		icmp_socket.ping(ClientSide::build_data_message(packet_counter, chunk));
+		icmp_client.ping(ClientSide::build_data_message(packet_counter, chunk));
 		chunk = file_loader.get_chunk(icmp_data_payload_size);
 		packet_counter++;
-		std::this_thread::sleep_for(std::chrono::milliseconds(2));
+		std::this_thread::sleep_for(std::chrono::milliseconds(3));
 	}
 
 	const std::vector final_message{
 		ClientSide::build_final_message(sha256_bytes(file_loader.get_file_bytes()))
 	};
-	icmp_socket.ping(final_message);
+	icmp_client.ping(final_message);
 
 	return EXIT_SUCCESS;
 }
