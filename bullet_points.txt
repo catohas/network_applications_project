@@ -1,0 +1,4 @@
+program does not encrypt header of individual packets, only file contents
+there is no mechanism for retransmissions, server just listens for init -> data*n -> final
+if final packets drops out server will be left listening
+final message includes SHA256 of unencrypted content that is checked by the server
