@@ -107,7 +107,8 @@ ICMPSocket::ICMPSocket(const std::string &hostname)
 		}
 	}
 
-	if (buf.size() % 2 == 1) { // odd byte left
+	if (buf.size() % 2 == 1) {
+		// odd byte left
 		sum += static_cast<std::uint32_t>(buf.back()) << 8;
 		if (sum & 0x10000) {
 			sum = (sum & 0xFFFF) + 1;
@@ -128,7 +129,8 @@ ICMPSocket::ICMPSocket(const std::string &hostname)
 	for (; hdr_len > 1; hdr_len -= 2) {
 		sum += *hdr++;
 	}
-	if (hdr_len == 1) { // odd byte left
+	if (hdr_len == 1) {
+		// odd byte left
 		sum += *reinterpret_cast<const std::uint8_t *>(hdr);
 	}
 
@@ -255,6 +257,14 @@ void ICMPSocket::receive(const std::size_t bytes)
 
 [[nodiscard]] bool ICMPSocket::check_v4_reply(const PingPacket &sent, const PingPacket &received)
 {
+	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
+	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
+	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
+	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
+	if (received.header.type == ICMP_ECHO) {
+		return false;
+	}
+
 	if (received.header.type != ICMP_ECHOREPLY) {
 		LOG_WARN(simple_format("received.header.type != ICMP_ECHOREPLY"));
 		LOG_DEBUG(simple_format("received.header.type == ", static_cast<int>(received.header.type)));
@@ -281,6 +291,15 @@ void ICMPSocket::receive(const std::size_t bytes)
 
 [[nodiscard]] bool ICMPSocket::check_v6_reply(const V6_PingPacket &sent, const V6_PingPacket &received)
 {
+
+	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
+	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
+	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
+	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
+	if (received.header.icmp6_type == ICMP6_ECHO_REQUEST) {
+		return false;
+	}
+
 	if (received.header.icmp6_type != ICMP6_ECHO_REPLY) {
 		LOG_WARN(simple_format("received.header.icmp6_type != ICMP6_ECHO_REPLY"));
 		LOG_DEBUG(simple_format("received.header.icmp6_type == ", static_cast<int>(received.header.icmp6_type)));

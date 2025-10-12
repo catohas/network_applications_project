@@ -7,7 +7,9 @@
 
 #pragma once
 
+#include <cstdint>
 #include <netinet/ip_icmp.h>
+#include <netinet/icmp6.h>
 
 constexpr std::uintmax_t MAX_FILE_SIZE{ 1ULL << 32 }; // 4 GiB
 
