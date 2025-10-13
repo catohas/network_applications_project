@@ -50,7 +50,7 @@ FileLoader::FileLoader(const std::string &filename)
 
 // If there are not enough bytes to satisfy 'size' only those remaining will be returned
 // and if there are no more bytes to be chunked an empty vector is returned
-std::vector<std::byte> FileLoader::get_chunk(const std::size_t size)
+[[nodiscard]] std::vector<std::byte> FileLoader::get_chunk(const std::size_t size)
 {
 	std::vector<std::byte> buffer(size);
 
@@ -61,12 +61,12 @@ std::vector<std::byte> FileLoader::get_chunk(const std::size_t size)
 	return buffer;
 }
 
-std::uintmax_t FileLoader::get_file_size() const noexcept
+[[nodiscard]] std::uintmax_t FileLoader::get_file_size() const noexcept
 {
 	return m_filesize;
 }
 
-std::vector<std::byte> FileLoader::get_file_bytes() const noexcept
+[[nodiscard]] std::vector<std::byte> FileLoader::get_file_bytes() const noexcept
 {
 	return m_data;
 }

@@ -24,7 +24,7 @@ std::string simple_format(Args &&... args)
 	return oss.str();
 }
 
-inline std::string current_time()
+[[nodiscard]] inline std::string current_time()
 {
 	using namespace std::chrono;
 

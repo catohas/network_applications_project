@@ -15,9 +15,9 @@ class FileLoader
 {
 public:
 	explicit FileLoader(const std::string &filename);
-	std::vector<std::byte> get_chunk(const std::size_t size);
-	std::uintmax_t get_file_size() const noexcept;
-	std::vector<std::byte> get_file_bytes() const noexcept;
+	[[nodiscard]] std::vector<std::byte> get_chunk(const std::size_t size);
+	[[nodiscard]] std::uintmax_t get_file_size() const noexcept;
+	[[nodiscard]] std::vector<std::byte> get_file_bytes() const noexcept;
 	~FileLoader();
 
 private:

@@ -16,7 +16,7 @@
 typedef unsigned char byte;
 using EVP_CIPHER_CTX_free_ptr = std::unique_ptr<EVP_CIPHER_CTX, decltype(&::EVP_CIPHER_CTX_free)>;
 
-std::vector<std::byte> aes_encrypt(const std::vector<std::byte> &bytes)
+[[nodiscard]] std::vector<std::byte> aes_encrypt(const std::vector<std::byte> &bytes)
 {
 	const EVP_CIPHER_CTX_free_ptr ctx(EVP_CIPHER_CTX_new(), ::EVP_CIPHER_CTX_free);
 	int rc{ EVP_EncryptInit_ex(ctx.get(), EVP_aes_256_cbc(), nullptr, reinterpret_cast<const unsigned char *>(AES_KEY.data()), reinterpret_cast<const unsigned char *>(INIT_VECTOR.data())) };
@@ -45,7 +45,7 @@ std::vector<std::byte> aes_encrypt(const std::vector<std::byte> &bytes)
 	return encrypted_bytes;
 }
 
-std::vector<std::byte> aes_decrypt(const std::vector<std::byte> &bytes)
+[[nodiscard]] std::vector<std::byte> aes_decrypt(const std::vector<std::byte> &bytes)
 {
 	const EVP_CIPHER_CTX_free_ptr ctx(EVP_CIPHER_CTX_new(), ::EVP_CIPHER_CTX_free);
 	int rc{ EVP_DecryptInit_ex(ctx.get(), EVP_aes_256_cbc(), nullptr, reinterpret_cast<const unsigned char *>(AES_KEY.data()), reinterpret_cast<const unsigned char *>(INIT_VECTOR.data())) };
