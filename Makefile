@@ -33,7 +33,7 @@ $(BUILD_DIR_RELEASE)/%.o: $(SRC_DIR)/%.cc
 	$(CXX) $(CXXFLAGS) -c $< -o $@
 
 .PHONY: dev
-dev: CXXFLAGS += -O0 -g
+dev: CXXFLAGS += -O0 -g -DDEBUG
 dev: $(TARGET)_debug
 
 $(TARGET)_debug: $(OBJS_DEBUG)
