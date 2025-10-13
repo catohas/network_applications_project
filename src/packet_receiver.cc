@@ -24,7 +24,7 @@ namespace ServerSide
 			this->handle_error_state();
 		}
 
-		if (!check_magic(packet)) {
+		if (!this->check_magic(packet)) {
 			m_error_msg = "Received packet has a bad magic number.\n";
 			m_state = State::ERROR;
 			this->handle_error_state();
@@ -139,7 +139,7 @@ namespace ServerSide
 		}
 		if (data_message.size() < 9) {
 			m_error_msg = "Received DATA message that is too small\n";
-            m_state = State::ERROR;
+			m_state = State::ERROR;
 			this->handle_error_state();
 		}
 
@@ -174,7 +174,7 @@ namespace ServerSide
 
 		if (m_state != State::RECEIVING) {
 			m_error_msg = "Received FINAL message before INIT\n";
-            m_state = State::ERROR;
+			m_state = State::ERROR;
 			this->handle_error_state();
 		}
 		if (final_message.size() < 37) {
