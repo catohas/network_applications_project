@@ -1,8 +1,8 @@
 - [x] help message and help flag handling
-- [ ] add noexcept to appropriate methods
+- [x] add noexcept to appropriate methods
 - [ ] remove unnecessary header imports
 - [x] get rid of std::format, probably a good idea
-- [ ] split up private/public implementations of icmp_socket into different files
+- [x] split up private/public implementations of icmp_socket into different files
 - [x] pid % 65535
 
 - ipv6 differences:
@@ -10,18 +10,18 @@
 - different checksum
 - different ip header, 40 bytes instead of 20
 
-- [ ] make listener server print out more info about received packet
-- [ ] make up my mind with the checksum function
+- [x] make listener server print out more info about received packet
+- [x] make up my mind with the checksum function
 - [x] server has to probably expect either v4/v6 icmp messages without prior knowledge
 - [ ] remove unused files/functions
 - [ ] check assignment for mandatory requirements
-- [ ] move methods that do not need to be public to private
-- [ ] Makefile instead of CMake
+- [x] move methods that do not need to be public to private
+- [x] Makefile instead of CMake
 - [ ] add doxygen comments to methods
-- [ ] check how to use noexcept properly
-- [ ] use std::span properly
+- [x] check how to use noexcept properly
+- [x] use std::span properly
 - [x] improve receive state machine error handling
-- [ ] change v6 checksum func to use append_bytes
+- [x] change v6 checksum func to use append_bytes
 - [ ] check icmp checksum after receive
 - [x] parsed ipv6 header seems wrong (it was)
 - [x] trying to send exe by itself seems to cause chunk index error (there was no set delay between packets)
@@ -30,5 +30,5 @@
 - [ ] make the ICMP response check make sense
 - [x] encrypt file when sending
 - [x] if no args provided show help
-- [ ] packets with wrong magic numbers should be ignored probably
-- [ ] rename icmp socket to icmp client
+- [x] packets with wrong magic numbers should be ignored probably
+- [x] rename icmp socket to icmp client
