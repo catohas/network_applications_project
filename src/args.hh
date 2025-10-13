@@ -20,6 +20,5 @@ struct ParsedArgs
 };
 
 struct ParsedArgs parse_args(const int argc, char **argv);
-[[nodiscard]] std::uint32_t parse_uint32(const std::string &str);
 
 #endif
