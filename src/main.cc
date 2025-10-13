@@ -26,7 +26,7 @@
 #include "icmp_client.hh"
 #include "icmp_server.hh"
 #include "file_loader.hh"
-#include "network_protocol.hh"
+#include "icmp_ftp.hh"
 #include "logger.hh"
 #include "utils.hh"
 
