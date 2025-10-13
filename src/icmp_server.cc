@@ -21,8 +21,8 @@
 #include "file_rebuilder.hh"
 #include "defines.hh"
 #include "logger.hh"
-#include "receiver.hh"
-#include "network_protocol.hh"
+#include "packet_receiver.hh"
+#include "icmp_ftp.hh"
 
 ICMPServer::ICMPServer()
 {
@@ -254,7 +254,7 @@ void ICMPServer::run()
 				if (current_icmp_msg_id % print_step_size == 0) {
 					std::cout << "IPv6 echo received (" << bytes_received << "B) (payload length="
 							<< (bytes_received - sizeof(*icmp6_req))
-							<< ")\n";
+							<< ") (" << current_icmp_msg_id << '/' << expected_message_amount << ")\n";
 				}
 
 				const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - sizeof(struct icmp6_hdr) };
