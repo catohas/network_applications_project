@@ -1,6 +1,6 @@
 - [x] help message and help flag handling
 - [x] add noexcept to appropriate methods
-- [ ] remove unnecessary header imports
+- [x] remove unnecessary header imports
 - [x] get rid of std::format, probably a good idea
 - [x] split up private/public implementations of icmp_socket into different files
 - [x] pid % 65535
@@ -13,7 +13,7 @@
 - [x] make listener server print out more info about received packet
 - [x] make up my mind with the checksum function
 - [x] server has to probably expect either v4/v6 icmp messages without prior knowledge
-- [ ] remove unused files/functions
+- [x] remove unused files/functions
 - [ ] check assignment for mandatory requirements
 - [x] move methods that do not need to be public to private
 - [x] Makefile instead of CMake
