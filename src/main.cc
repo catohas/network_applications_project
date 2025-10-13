@@ -114,7 +114,7 @@ int main(const int argc, char **argv)
 		icmp_client.ping(ClientSide::build_data_message(packet_counter, chunk));
 		chunk = file_loader.get_chunk(icmp_data_payload_size);
 		packet_counter++;
-		std::this_thread::sleep_for(std::chrono::milliseconds(3));
+		std::this_thread::sleep_for(std::chrono::microseconds(args.usec_timeout));
 	}
 
 	const std::vector final_message{
