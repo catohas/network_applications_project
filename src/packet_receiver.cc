@@ -7,7 +7,7 @@
 
 #include <iostream>
 
-#include "network_protocol.hh"
+#include "icmp_ftp.hh"
 #include "utils.hh"
 #include "logger.hh"
 #include "receiver.hh"
@@ -16,33 +16,31 @@
 
 namespace ServerSide
 {
-	void Receiver::process_packet(const std::vector<std::byte> &packet)
+	void Receiver::process_packet(const std::span<const std::byte> packet)
 	{
-		const std::span s{ packet };
-
 		if (packet.size() < 5) {
 			m_error_msg = "Received packet too short\n";
 			m_state = State::ERROR;
 			this->handle_error_state();
 		}
 
-		if (!check_magic(s)) {
+		if (!check_magic(packet)) {
 			m_error_msg = "Received packet has a bad magic number.\n";
 			m_state = State::ERROR;
 			this->handle_error_state();
 		}
 
-		const auto type{ static_cast<ClientSide::MessageType>(std::to_integer<std::uint8_t>(s[4])) };
+		const auto type{ static_cast<ClientSide::MessageType>(std::to_integer<std::uint8_t>(packet[4])) };
 
 		switch (type) {
 			case ClientSide::MessageType::INIT:
-				handle_init(s);
+				handle_init(packet);
 				break;
 			case ClientSide::MessageType::DATA:
-				handle_data(s);
+				handle_data(packet);
 				break;
 			case ClientSide::MessageType::FINAL:
-				handle_final(s);
+				handle_final(packet);
 				break;
 			default:
 				m_state = State::ERROR;
@@ -84,44 +82,44 @@ namespace ServerSide
 		exit(EXIT_FAILURE);
 	}
 
-	void Receiver::handle_init(const std::span<const std::byte> s)
+	void Receiver::handle_init(const std::span<const std::byte> init_message)
 	{
 		LOG_INFO("handling init packet");
 
 		if (m_state != State::WAIT_INIT) {
-			m_error_msg = "Received unexpected init message\n";
+			m_error_msg = "Received unexpected INIT message\n";
 			m_state = State::ERROR;
 			this->handle_error_state();
 		}
 
-		if (s.size() < 15) {
-			m_error_msg = "Received init message that is  too short (malformed init)\n";
+		if (init_message.size() < 15) {
+			m_error_msg = "Received INIT message that is too short (malformed init)\n";
 			m_state = State::ERROR;
 			this->handle_error_state();
 		}
 
-		m_expected_chunks = read_uint32(s.subspan(5, 4));
+		m_expected_chunks = read_uint32(init_message.subspan(5, 4));
 		LOG_DEBUG(simple_format("m_expected_chunks: ", m_expected_chunks));
 
 		if (m_expected_chunks == 0) {
-			m_error_msg = "Received init message with chunk count 0 (malformed init)\n";
+			m_error_msg = "Received INIT message with chunk count 0 (malformed init)\n";
 			m_state = State::ERROR;
 			this->handle_error_state();
 		}
 
-		m_expected_total_size = read_uint32(s.subspan(9, 4));
+		m_expected_total_size = read_uint32(init_message.subspan(9, 4));
 		LOG_DEBUG(simple_format("m_expected_total_size: ", m_expected_total_size));
 
-		const std::uint16_t fname_len{ read_uint16(s.subspan(13, 2)) };
+		const std::uint16_t fname_len{ read_uint16(init_message.subspan(13, 2)) };
 		LOG_DEBUG(simple_format("fname_len: ", fname_len));
 
-		if (static_cast<std::uint16_t>(s.size()) < 15 + fname_len) {
-			m_error_msg = "Received init message with missing filename (malformed init)\n";
+		if (static_cast<std::uint16_t>(init_message.size()) < 15 + fname_len) {
+			m_error_msg = "Received INIT message with missing filename (malformed init)\n";
 			m_state = State::ERROR;
 			this->handle_error_state();
 		}
 
-		const std::string filename(reinterpret_cast<const char *>(s.subspan(15, fname_len).data()), fname_len);
+		const std::string filename(reinterpret_cast<const char *>(init_message.subspan(15, fname_len).data()), fname_len);
 
 		m_rebuilder = std::make_unique<FileRebuilder>(filename);
 		m_filename = filename;
@@ -132,21 +130,24 @@ namespace ServerSide
 		m_state = State::RECEIVING;
 	}
 
-	void Receiver::handle_data(const std::span<const std::byte> s)
+	void Receiver::handle_data(const std::span<const std::byte> data_message)
 	{
 		if (m_state != State::RECEIVING) {
-			std::cerr << "Received DATA message before INIT, ignoring...\n";
-			return;
+			m_error_msg = "Received DATA message before INIT\n";
+			m_state = State::ERROR;
+			this->handle_error_state();
 		}
-		if (s.size() < 9) {
-			std::cerr << "Received DATA message that is too small, ignoring...\n";
-			return;
+		if (data_message.size() < 9) {
+			m_error_msg = "Received DATA message that is too small\n";
+            m_state = State::ERROR;
+			this->handle_error_state();
 		}
 
-		const std::uint32_t raw_chunk_id{ read_uint32(s.subspan(5, 4)) };
+		const std::uint32_t raw_chunk_id{ read_uint32(data_message.subspan(5, 4)) };
 		if (raw_chunk_id == 0) {
-			std::cerr << "Received chunk with id 0 (invalid id)\n";
-			exit(EXIT_FAILURE);
+			m_state = State::ERROR;
+			m_error_msg = "Received chunk with id 0 (invalid id)\n";
+			this->handle_error_state();
 		}
 
 		// chunks are indexed from 1 on the network, so here we subtract one
@@ -154,10 +155,12 @@ namespace ServerSide
 
 		if (m_expected_chunks != 0 && chunk_id >= m_expected_chunks) {
 			std::cerr << "Received chunk id " << raw_chunk_id << " (index " << chunk_id << ") - outside expected range 1.." << m_expected_chunks << "\n";
-			exit(EXIT_FAILURE);
+			m_error_msg = "";
+			m_state = State::ERROR;
+			this->handle_error_state();
 		}
 
-		std::vector payload(s.begin() + 9, s.end());
+		const std::vector payload(data_message.begin() + 9, data_message.end());
 
 		const auto res{ m_chunk_map.try_emplace(chunk_id, std::move(aes_decrypt(payload))) };
 		if (!res.second) {
@@ -165,20 +168,22 @@ namespace ServerSide
 		}
 	}
 
-	void Receiver::handle_final(const std::span<const std::byte> s)
+	void Receiver::handle_final(const std::span<const std::byte> final_message)
 	{
 		LOG_INFO("handling final packet");
 
 		if (m_state != State::RECEIVING) {
-			std::cerr << "Received FINAL message before INIT, ignoring...\n";
-			return;
+			m_error_msg = "Received FINAL message before INIT\n";
+            m_state = State::ERROR;
+			this->handle_error_state();
 		}
-		if (s.size() < 37) {
-			std::cerr << "Received FINAL message that is too small, ignoring...\n";
-			return;
+		if (final_message.size() < 37) {
+			m_error_msg = "Received FINAL message that is too small\n";
+			m_state = State::ERROR;
+			this->handle_error_state();
 		}
 
-		m_expected_sha.assign(s.begin() + 5, s.begin() + 37);
+		m_expected_sha.assign(final_message.begin() + 5, final_message.begin() + 37);
 
 		// rebuild file from ordered chunks
 		std::vector<std::byte> reconstructed{};

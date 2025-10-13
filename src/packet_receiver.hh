@@ -28,7 +28,7 @@ namespace ServerSide
 	class Receiver
 	{
 	public:
-		void process_packet(const std::vector<std::byte> &packet);
+		void process_packet(const std::span<const std::byte> packet);
 		[[nodiscard]] bool is_complete() const;
 		[[nodiscard]] std::string get_filename() const;
 		[[nodiscard]] std::uint32_t get_expected_chunks() const;
@@ -46,9 +46,9 @@ namespace ServerSide
 
 		[[nodiscard]] static bool check_magic(const std::span<const std::byte> s);
 		[[noreturn]] void handle_error_state() const;
-		void handle_init(const std::span<const std::byte> s);
-		void handle_data(const std::span<const std::byte> s);
-		void handle_final(const std::span<const std::byte> s);
+		void handle_init(const std::span<const std::byte> init_message);
+		void handle_data(const std::span<const std::byte> data_message);
+		void handle_final(const std::span<const std::byte> final_message);
 
 	}; // class Receiver
 
