@@ -168,7 +168,7 @@ ICMPClient::ICMPClient(const std::string &hostname)
 {
 	struct V6_PingPacket icmp6_packet{};
 
-	// Fill ICMPv6 Echo Request header
+	// Fill header
 	icmp6_packet.header.icmp6_type = ICMP6_ECHO_REQUEST;
 	icmp6_packet.header.icmp6_code = 0;
 	icmp6_packet.header.icmp6_cksum = 0;
@@ -178,7 +178,7 @@ ICMPClient::ICMPClient(const std::string &hostname)
 	// Copy payload
 	std::ranges::copy(data.begin(), data.end(), std::back_inserter(icmp6_packet.payload));
 
-	// === Get source address chosen by kernel ===
+	// Get source address chosen by kernel
 	struct sockaddr_in6 src_sockaddr{};
 	socklen_t len{ sizeof(src_sockaddr) };
 	if (getsockname(m_sockfd, reinterpret_cast<sockaddr *>(&src_sockaddr), &len) < 0) {
@@ -329,22 +329,6 @@ void ICMPClient::ping(const std::vector<std::byte> &data)
 	using namespace std::chrono_literals;
 	constexpr std::chrono::milliseconds timeout{ 2500ms };
 	const auto deadline{ std::chrono::steady_clock::now() + timeout };
-
-	/*
-	constexpr int ttl{ 64 };
-	if (setsockopt(m_sockfd, SOL_IP, IP_TTL, &ttl, sizeof(ttl)) == -1) {
-	    std::cerr << "Failed to set socket TTL option\n";
-	    exit(EXIT_FAILURE);
-	}
-	*/
-
-	/*
-	int val{ IP_PMTUDISC_DONT };
-	if (setsockopt(m_sockfd, IPPROTO_IP, IP_MTU_DISCOVER, &val, sizeof(val)) == -1) {
-	    std::cerr << "Failed to set socket fragmentation option\n";
-	    exit(EXIT_FAILURE);
-	}
-	*/
 
 	constexpr int total_ms{ timeout.count() };
 	constexpr int seconds{ total_ms / 1000 };
