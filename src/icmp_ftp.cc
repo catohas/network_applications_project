@@ -1,7 +1,7 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: network_protocol.cc
+ * File: icmp_ftp.cc
  * Desc: Custom protocol for transferring files over ICMP echo pings
 */
 
@@ -12,7 +12,7 @@
 #include <cstdint>
 #include <netinet/ip.h>
 
-#include "network_protocol.hh"
+#include "icmp_ftp.hh"
 #include "encryption.hh"
 #include "utils.hh"
 
