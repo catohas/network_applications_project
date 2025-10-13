@@ -257,12 +257,8 @@ void ICMPClient::receive(const std::size_t bytes)
 
 [[nodiscard]] bool ICMPClient::check_v4_reply(const PingPacket &sent, const PingPacket &received)
 {
-	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
-	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
-	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
-	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
 	if (received.header.type == ICMP_ECHO) {
-		return false;
+		return true;
 	}
 
 	if (received.header.type != ICMP_ECHOREPLY) {
@@ -291,13 +287,8 @@ void ICMPClient::receive(const std::size_t bytes)
 
 [[nodiscard]] bool ICMPClient::check_v6_reply(const V6_PingPacket &sent, const V6_PingPacket &received)
 {
-
-	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
-	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
-	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
-	// return false here, otherwise print the reaason, also the logic in the icmp socket should be rewritten
 	if (received.header.icmp6_type == ICMP6_ECHO_REQUEST) {
-		return false;
+		return true;
 	}
 
 	if (received.header.icmp6_type != ICMP6_ECHO_REPLY) {
@@ -381,7 +372,7 @@ void ICMPClient::ping(const std::vector<std::byte> &data)
 		this->receive(expected_bytes_to_receive);
 
 		const auto end_time{ std::chrono::steady_clock::now() };
-		const auto duration{ std::chrono::duration_cast<std::chrono::duration<double, std::milli> >(end_time - start_time) };
+		const auto duration{ std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(end_time - start_time) };
 
 		if (m_receive_buffer.size() == expected_bytes_to_receive) {
 
