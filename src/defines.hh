@@ -5,7 +5,8 @@
  * Desc: Important definitions
 */
 
-#pragma once
+#ifndef DEFINES_H_
+#define DEFINES_H_
 
 #include <cstdint>
 #include <netinet/ip_icmp.h>
@@ -41,3 +42,5 @@ std::size_t compute_max_icmp_payload(std::size_t mtu = DEFAULT_MTU,
     return mtu - ip_hdr - ICMP_HDR_LEN - reserve;
 }
 */
+
+#endif

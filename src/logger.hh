@@ -5,7 +5,8 @@
  * Desc: Custom logger
 */
 
-#pragma once
+#ifndef LOGGER_H_
+#define LOGGER_H_
 
 #include <iostream>
 #include <chrono>
@@ -61,4 +62,6 @@ inline void log_message(const std::string &level, const std::string &file, const
 #define LOG_WARN(msg)    ((void)0)
 #define LOG_ERROR(msg)   ((void)0)
 #define LOG_DEBUG(msg)   ((void)0)
+#endif
+
 #endif

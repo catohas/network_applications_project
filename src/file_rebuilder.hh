@@ -5,7 +5,8 @@
  * Desc: Header for class that rebuilds files byte vectors
 */
 
-#pragma once
+#ifndef FILE_REBUILDER_H_
+#define FILE_REBUILDER_H_
 
 #include <string>
 #include <vector>
@@ -21,3 +22,5 @@ private:
 	std::string m_filename{};
 	std::vector<std::byte> m_file_bytes{};
 };
+
+#endif

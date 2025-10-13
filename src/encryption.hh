@@ -5,7 +5,8 @@
  * Desc: Encryption/decryption functions header
 */
 
-#pragma once
+#ifndef ENCRYPTION_H_
+#define ENCRYPTION_H_
 
 #include <string>
 #include <vector>
@@ -51,3 +52,5 @@ const std::vector<std::byte> INIT_VECTOR = {
 
 std::vector<std::byte> aes_encrypt(const std::vector<std::byte> &bytes);
 std::vector<std::byte> aes_decrypt(const std::vector<std::byte> &bytes);
+
+#endif

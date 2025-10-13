@@ -1,11 +1,12 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: network_protocol.hh
+ * File: icmp_ftp.hh
  * Desc: Custom protocol header for transferring files over ICMP echo pings
 */
 
-#pragma once
+#ifndef ICMP_FTP_H_
+#define ICMP_FTP_H_
 
 #include <array>
 #include <vector>
@@ -29,3 +30,5 @@ namespace ClientSide
 	std::vector<std::byte> build_final_message(const std::vector<std::byte> &sha_hash);
 
 } // namespace ClientSide
+
+#endif

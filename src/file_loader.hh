@@ -5,7 +5,8 @@
  * Desc: Header file for chunk by chunk file loader
 */
 
-#pragma once
+#ifndef FILE_LOADER_H_
+#define FILE_LOADER_H_
 
 #include <fstream>
 #include <vector>
@@ -24,3 +25,5 @@ private:
 	std::uintmax_t m_filesize{};
 	std::vector<std::byte> m_data{};
 };
+
+#endif

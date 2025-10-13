@@ -5,7 +5,8 @@
  * Desc: Useful utility functions
 */
 
-#pragma once
+#ifndef UTILS_H_
+#define UTILS_H_
 
 #include <vector>
 #include <span>
@@ -90,3 +91,5 @@ inline void append_bytes(std::vector<std::byte> &out, const std::uint32_t value)
 	const auto *const ptr{ reinterpret_cast<const std::byte *>(&net_value) };
 	out.insert(out.end(), ptr, ptr + sizeof(net_value));
 }
+
+#endif

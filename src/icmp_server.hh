@@ -5,7 +5,8 @@
  * Desc: ICMP response server header
 */
 
-#pragma once
+#ifndef ICMP_SERVER_H_
+#define ICMP_SERVER_H_
 
 #include <atomic>
 
@@ -34,3 +35,5 @@ private:
 	std::atomic<bool> m_first_payload_ready{ false };
 	std::vector<std::byte> m_first_payload{};
 };
+
+#endif

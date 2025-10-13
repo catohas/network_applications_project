@@ -5,7 +5,8 @@
  * Desc: Argument parser header file
 */
 
-#pragma once
+#ifndef ARGS_H_
+#define ARGS_H_
 
 #include <filesystem>
 
@@ -18,3 +19,5 @@ struct ParsedArgs
 };
 
 struct ParsedArgs parse_args(const int argc, char **argv);
+
+#endif

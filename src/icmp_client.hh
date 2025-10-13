@@ -5,7 +5,8 @@
  * Desc: ICMP client header
 */
 
-#pragma once
+#ifndef ICMP_CLIENT_H_
+#define ICMP_CLIENT_H_
 
 #include <string>
 #include <vector>
@@ -62,3 +63,5 @@ private:
 	std::vector<std::byte> m_receive_buffer{};
 	enum IPVersion m_ipver{ IPVersion::Undefined };
 };
+
+#endif

@@ -1,11 +1,12 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: receiver.hh
+ * File: packet_receiver.hh
  * Desc: Server side logic for receiving ICMP data packets
 */
 
-#pragma once
+#ifndef PACKET_RECEIVER_H_
+#define PACKET_RECEIVER_H_
 
 #include <vector>
 #include <span>
@@ -53,3 +54,5 @@ namespace ServerSide
 	}; // class Receiver
 
 } // namespace ServerSide
+
+#endif
