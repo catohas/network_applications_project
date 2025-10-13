@@ -1,7 +1,7 @@
 /*
  * VUT FIT (2025/2026) September
  * Author: Petr Hron (xhronpe00)
- * File: receiver.cc
+ * File: packet_receiver.cc
  * Desc: Server side logic for receiving ICMP data packets
 */
 
@@ -10,7 +10,7 @@
 #include "icmp_ftp.hh"
 #include "utils.hh"
 #include "logger.hh"
-#include "receiver.hh"
+#include "packet_receiver.hh"
 
 #include "encryption.hh"
 
