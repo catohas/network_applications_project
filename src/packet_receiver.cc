@@ -25,9 +25,16 @@ namespace ServerSide
 		}
 
 		if (!this->check_magic(packet)) {
-			m_error_msg = "Received packet has a bad magic number.\n";
-			m_state = State::ERROR;
-			this->handle_error_state();
+			if (m_state == State::WAIT_INIT) {
+				m_error_msg = "Received INIT packet has a bad magic number.\n";
+				m_state = State::ERROR;
+				this->handle_error_state();
+
+			}
+			else {
+				std::cout << "Received a packet with a bad magic number, ignoring...\n";
+				return;
+			}
 		}
 
 		const auto type{ static_cast<ClientSide::MessageType>(std::to_integer<std::uint8_t>(packet[4])) };
@@ -43,6 +50,7 @@ namespace ServerSide
 				handle_final(packet);
 				break;
 			default:
+				m_error_msg = "Received message with unknown type! (malformed packet)\n";
 				m_state = State::ERROR;
 				this->handle_error_state();
 		}
