@@ -13,3 +13,7 @@ Při testování program na místní síťi jsem přišel na problém kde odesí
 
 Proto jsem implementoval nepovinnou vlajku programu s názvem -t <timeout> která udává timeout v nanosekundách mezi packety, vzhledem k tomu že program odesílá packety jeden po jednom a čeká na odpověď tak to znamená že v reálném provozu mezi sítěmi bude přirozený delay ping/pong stačit na to aby program nedropoval packety, ale pro jistotu jsem implementoval tuto vlajku.
 
+Popis vlastního protokolu:
+.
+.
+.
