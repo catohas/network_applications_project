@@ -9,6 +9,11 @@ https://www.binarytides.com/raw-sockets-c-code-linux/
 
 Poté následovala tvorba serveru který je schopen přijmout tyto packety s payloadem popsaným vlastním protokolem a který je schopen sestavit tyto payloady zpět do souboru.
 
+Testování implementace:
+
+1. Na místním zařízení, (localhost)
+2. Na vlastním zařízení přes VPN tailscale
+
 Při testování program na místní síťi jsem přišel na problém kde odesílání packetů s moc velikou frekvencí způsobilo ztrátu na druhé straně.
 
 Proto jsem implementoval nepovinnou vlajku programu s názvem -t <timeout> která udává timeout v nanosekundách mezi packety, vzhledem k tomu že program odesílá packety jeden po jednom a čeká na odpověď tak to znamená že v reálném provozu mezi sítěmi bude přirozený delay ping/pong stačit na to aby program nedropoval packety, ale pro jistotu jsem implementoval tuto vlajku.
@@ -17,3 +22,8 @@ Popis vlastního protokolu:
 .
 .
 .
+
+Části programu které by bylo možné vylepšit:
+
+- Program přijímá soubor do paměti, až při přijetí finálního packetu jsou data uloženy do souboru
+- Klient odesílající packety nekontroluje jejich přijetí, server neposílá žádné potvrzení
