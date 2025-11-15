@@ -1,5 +1,5 @@
 /*
- * VUT FIT (2025/2026) September
+ * VUT FIT (2025/2026) Winter semester
  * Author: Petr Hron (xhronpe00)
  * File: file_loader.hh
  * Desc: Header file for chunk by chunk file loader

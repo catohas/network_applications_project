@@ -1,5 +1,5 @@
 /*
- * VUT FIT (2025/2026) October
+ * VUT FIT (2025/2026) Winter semester
  * Author: Petr Hron (xhronpe00)
  * File: encryption.hh
  * Desc: Encryption/decryption functions header

@@ -1,5 +1,5 @@
 /*
- * VUT FIT (2025/2026) September
+ * VUT FIT (2025/2026) Winter semester
  * Author: Petr Hron (xhronpe00)
  * File: icmp_ftp.hh
  * Desc: Custom protocol header for transferring files over ICMP echo pings

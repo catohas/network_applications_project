@@ -1,5 +1,5 @@
 /*
- * VUT FIT (2025/2026) September
+ * VUT FIT (2025/2026) Winter semester
  * Author: Petr Hron (xhronpe00)
  * File: args.hh
  * Desc: Argument parser header file

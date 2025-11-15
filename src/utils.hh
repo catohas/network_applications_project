@@ -1,8 +1,8 @@
 /*
- * VUT FIT (2025/2026) September
+ * VUT FIT (2025/2026) Winter semester
  * Author: Petr Hron (xhronpe00)
  * File: utils.hh
- * Desc: Useful utility functions
+ * Desc: Utility functions
 */
 
 #ifndef UTILS_H_

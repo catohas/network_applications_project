@@ -1,5 +1,5 @@
 /*
- * VUT FIT (2025/2026) September
+ * VUT FIT (2025/2026) Winter semester
  * Author: Petr Hron (xhronpe00)
  * File: packet_receiver.cc
  * Desc: Server side logic for receiving ICMP data packets

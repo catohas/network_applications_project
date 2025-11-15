@@ -1,5 +1,5 @@
 /*
- * VUT FIT (2025/2026) September
+ * VUT FIT (2025/2026) Winter semester
  * Author: Petr Hron (xhronpe00)
  * File: icmp_client.cc
  * Desc: ICMP wrapper around the socket API with useful utility methods

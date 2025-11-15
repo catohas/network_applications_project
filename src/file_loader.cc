@@ -1,5 +1,5 @@
 /*
- * VUT FIT (2025/2026) September
+ * VUT FIT (2025/2026) Winter semester
  * Author: Petr Hron (xhronpe00)
  * File: file_loader.cc
  * Desc: Loads a file chunk by chunk to be sent over ICMP echo messages
