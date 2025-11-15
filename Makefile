@@ -59,6 +59,16 @@ $(BUILD_DIR_ASAN)/%.o: $(SRC_DIR)/%.cc
 clean:
 	rm -rf build $(TARGET) $(TARGET)_debug $(TARGET)_asan
 
+.PHONY: deploy
+deploy:
+	@echo "Creating archive..."
+	tar czf secret.tar.gz src/ Makefile
+	@echo "Sending to linode VPS..."
+	scp secret.tar.gz linode:~
+	@echo "Cleaning up local archive..."
+	rm secret.tar.gz
+	@echo "Copy complete..."
+
 .PHONY: help
 help:
 	@echo "Available targets:"
@@ -66,4 +76,5 @@ help:
 	@echo "  make dev    - Build debug version"
 	@echo "  make asan   - Build with AddressSanitizer and UndefinedBehaviorSanitizer"
 	@echo "  make clean  - Remove all build artifacts"
+	@echo "  make deploy - Package and send to linode server"
 	@echo "  make help   - Show this help message"
