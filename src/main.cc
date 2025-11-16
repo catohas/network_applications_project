@@ -36,10 +36,13 @@ void print_help()
 		std::cout << "Program vyžaduje oprávnění administrátora.\n";
 	}
 	std::cout << R"(Spuštění aplikace:
-secret -r -s <ip|hostname> [-l]
--r : specifikace souboru pro přenos, může být zadán i s cestou (např. secret -r ../test.file)
+secret -r <filepath> -s <ip|hostname> -t <timeout> [-l]
+-r <filepath> : specifikace souboru pro přenos, může být zadán i s cestou (např. secret -r ../test.file)
 -s <ip|hostname> : ip adresa/hostname na kterou se má soubor zaslat
--l : pokud je program spuštěn s tímto parametrem, jedná se o server, který naslouchá příchozím ICMP zprávám a ukládá soubor do stejného adresáře, kde byl spuštěn.)" << '\n';
+-t <timeout> : časový interval (v mikrosekundách) mezi odesláním jednotlivých ICMP zpráv
+-l : pokud je program spuštěn s tímto parametrem, tak se jedná se o server který naslouchá příchozím ICMP zprávám a ukládá soubor do stejného adresáře, kde byl program spuštěn.
+     při použití tohoto parametru se nevyužívají parametry -r, -s a -t
+-h : zobrazí tuto nápovědu)" << '\n';
 }
 
 int main(const int argc, char **argv)
