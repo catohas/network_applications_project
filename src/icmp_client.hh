@@ -18,25 +18,55 @@
 
 constexpr std::size_t icmp_payload_size{ PACKET_SIZE - ETHERNET_HEADER_SIZE - IP_HEADER_SIZE - ICMP_HEADER_SIZE };
 
+/**
+ * @brief IPv4 ICMP echo packet structure.
+ */
 struct PingPacket
 {
 	struct icmphdr header{};
 	std::vector<std::byte> payload{};
 };
 
+/**
+ * @brief IPv6 ICMPv6 echo packet structure.
+ */
 struct V6_PingPacket
 {
 	struct icmp6_hdr header{};
 	std::vector<std::byte> payload{};
 };
 
+/**
+ * @brief IP protocol version enumeration.
+ */
 enum class IPVersion { Undefined, V4, V6 };
 
+/**
+ * @brief ICMP client for sending echo requests with custom payloads.
+ *
+ * This class handles both IPv4 (ICMP) and IPv6 (ICMPv6) echo requests,
+ * automatically detecting the protocol version based on hostname resolution.
+ */
 class ICMPClient
 {
 public:
+	/**
+	 * @brief Constructs an ICMP client and resolves the target hostname.
+	 * @param hostname Target hostname or IP address (IPv4/IPv6)
+	 * @throws std::runtime_error if hostname resolution or socket creation fails
+	 */
 	explicit ICMPClient(const std::string &hostname);
+
+	/**
+	 * @brief Sends an ICMP echo request with the specified data payload.
+	 * @param data Payload data to include in the ICMP packet
+	 */
 	void ping(const std::vector<std::byte> &data);
+
+	/**
+	 * @brief Gets the detected IP protocol version.
+	 * @return IPVersion enum indicating IPv4 or IPv6
+	 */
 	[[nodiscard]] enum IPVersion get_ip_version() const;
 
 	ICMPClient(const ICMPClient &other) = delete;

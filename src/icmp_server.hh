@@ -13,7 +13,19 @@
 class ICMPServer
 {
 public:
+
+	/**
+	 * @brief Constructs an ICMP server and creates listening sockets.
+	 */
 	explicit ICMPServer();
+
+	/**
+	 * @brief Starts the server and processes incoming file transfer.
+	 *
+	 * This method blocks until a complete file transfer is received and verified.
+	 * The server listens on both IPv4 and IPv6 raw sockets until the first
+	 * valid packet is received, then proceeds to use that protocols socket, closing the other socket.
+	 */
 	void run();
 
 	ICMPServer(const ICMPServer &other) = delete;
