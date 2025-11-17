@@ -38,7 +38,7 @@ public:
 	 * @brief Gets the total size of the loaded file.
 	 * @return File size in bytes
 	 */
-	[[nodiscard]] std::uintmax_t get_file_size() const noexcept;
+	[[nodiscard]] uintmax_t get_file_size() const noexcept;
 
 	/**
 	 * @brief Gets the complete file data as a byte vector.
