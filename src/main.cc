@@ -39,7 +39,7 @@ void print_help()
 secret -r <filepath> -s <ip|hostname> -t <timeout> [-l]
 -r <filepath> : specifikace souboru pro přenos, může být zadán i s cestou (např. secret -r ../test.file)
 -s <ip|hostname> : ip adresa/hostname na kterou se má soubor zaslat
--t <timeout> : časový interval (v mikrosekundách) mezi odesláním jednotlivých ICMP zpráv
+-t <timeout> : časový interval (v mikrosekundách) mezi odesláním jednotlivých ICMP zpráv (default je 4000us)
 -l : pokud je program spuštěn s tímto parametrem, tak se jedná se o server který naslouchá příchozím ICMP zprávám a ukládá soubor do stejného adresáře, kde byl program spuštěn.
      při použití tohoto parametru se nevyužívají parametry -r, -s a -t
 -h : zobrazí tuto nápovědu)" << '\n';
