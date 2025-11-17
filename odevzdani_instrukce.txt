@@ -1,0 +1,3 @@
+archiv se musi jmenovat: xhronpe00.tar (tar -cvf xhronpe00.tar <soubory>)
+a v nem musi byt: src/ Makefile manual.pdf secret.1
+po spusteni make musi byt vytvoren spustitelny soubor v rootu
