@@ -25,11 +25,13 @@ namespace ServerSide
 		}
 
 		if (!this->check_magic(packet)) {
+
+			// here we only error out if we are still waiting for INIT packet becuase of the locking mechanism that happens with the first packet
+			// if we are past that point we can just ignore bad packets
 			if (m_state == State::WAIT_INIT) {
 				m_error_msg = "Received INIT packet has a bad magic number.\n";
 				m_state = State::ERROR;
 				this->handle_error_state();
-
 			}
 			else {
 				std::cout << "Received a packet with a bad magic number, ignoring...\n";
