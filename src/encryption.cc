@@ -5,6 +5,8 @@
  * Desc: Encryption/decryption functions
 */
 
+// Source: https://wiki.openssl.org/index.php/EVP_Symmetric_Encryption_and_Decryption/
+
 #include <vector>
 #include <stdexcept>
 #include <openssl/evp.h>
