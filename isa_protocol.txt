@@ -16,14 +16,156 @@ Testování implementace:
 
 Při testování program na místní síťi jsem přišel na problém kde odesílání packetů s moc velikou frekvencí způsobilo ztrátu na druhé straně.
 
-Proto jsem implementoval nepovinnou vlajku programu s názvem -t <timeout> která udává timeout v nanosekundách mezi packety, vzhledem k tomu že program odesílá packety jeden po jednom a čeká na odpověď tak to znamená že v reálném provozu mezi sítěmi bude přirozený delay ping/pong stačit na to aby program nedropoval packety, ale pro jistotu jsem implementoval tuto vlajku.
+Proto jsem implementoval nepovinnou vlajku programu s názvem -t <timeout> která udává timeout v mikrosekundách mezi packety, vzhledem k tomu že program odesílá packety jeden po jednom a čeká na odpověď tak to znamená že v reálném provozu mezi sítěmi bude přirozený delay ping/pong stačit na to aby program nedropoval packety, ale pro jistotu jsem implementoval tuto vlajku.
 
-Popis vlastního protokolu:
-.
-.
-.
+=== POPIS VLASTNÍHO PROTOKOLU ===
 
-Části programu které by bylo možné vylepšit:
+Protokol je navržen pro přenos souborů přes ICMP/ICMPv6 Echo-Request/Response zprávy.
+Každý packet obsahuje custom payload který začíná magickým číslem pro identifikaci.
 
-- Program přijímá soubor do paměti, až při přijetí finálního packetu jsou data uloženy do souboru
-- Klient odesílající packety nekontroluje jejich přijetí, server neposílá žádné potvrzení
+Magické číslo (Magic Number):
+0x15 0xA9 0x02 0x37 (4 bajty)
+Tento identifikátor byl zvolen jako kódování ISA PROJEKT: 15A 902 37
+
+Typy zpráv:
+- INIT (0): Inicializační zpráva pro zahájení přenosu
+- DATA (1): Zprávy obsahující data souboru
+- FINAL (2): Finální zpráva s hash pro ověření
+
+--- INIT Zpráva (Inicializace přenosu) ---
+
+Struktura:
+[MAGIC (4B)] [TYPE:0 (1B)] [TOTAL_CHUNKS (4B)] [TOTAL_SIZE (4B)] [FILENAME_LENGTH (2B)] [FILENAME (proměnná)]
+
+Pole:
+- MAGIC: 0x15A90237 (4 bajty) - identifikátor protokolu
+- TYPE: 0 (1 bajt) - typ zprávy INIT
+- TOTAL_CHUNKS: počet datových chunků které budou zaslány (4 bajty, network byte order)
+- TOTAL_SIZE: celková velikost souboru v bajtech (4 bajty, network byte order)
+- FILENAME_LENGTH: délka jména souboru (2 bajty, network byte order)
+- FILENAME: jméno souboru (proměnná délka, určená FILENAME_LENGTH)
+
+Účel: Informuje server o nadcházejícím přenosu a poskytuje metadata o souboru.
+
+--- DATA Zpráva (Přenos dat) ---
+
+Struktura:
+[MAGIC (4B)] [TYPE:1 (1B)] [CHUNK_ID (4B)] [ENCRYPTED_DATA (proměnná)]
+
+Pole:
+- MAGIC: 0x15A90237 (4 bajty)
+- TYPE: 1 (1 bajt) - typ zprávy DATA
+- CHUNK_ID: ID aktuálního chunku (1-based indexing, 4 bajty, network byte order)
+- ENCRYPTED_DATA: AES-256-CBC šifrovaná data souboru
+
+Velikost datové části:
+- IPv4: 973 bajtů (1024B packet - 14B ethernet - 20B IP - 8B ICMP - 9B protocol overhead)
+- IPv6: 989 bajtů (1024B packet - 14B ethernet - 40B IPv6 - 8B ICMPv6 - 9B protocol overhead)
+
+Účel: Přenáší šifrované části souboru. Chunks jsou číslovány od 1.
+
+--- FINAL Zpráva (Dokončení a verifikace) ---
+
+Struktura:
+[MAGIC (4B)] [TYPE:2 (1B)] [SHA256_HASH (32B)]
+
+Pole:
+- MAGIC: 0x15A90237 (4 bajty)
+- TYPE: 2 (1 bajt) - typ zprávy FINAL
+- SHA256_HASH: SHA-256 hash původního (nešifrovaného) souboru (32 bajtů)
+
+Účel: Signalizuje konec přenosu a poskytuje hash pro ověření integrity.
+
+=== ŠIFROVÁNÍ ===
+
+Použitý algoritmus: AES-256-CBC
+Knihovna: OpenSSL (EVP API)
+
+Odvození klíče:
+- Passphrase: "xhronpe00" (login autora)
+- Klíč: SHA256(passphrase) = 32 bajtů
+- IV (Initialization Vector): prvních 16 bajtů z klíče
+
+Proces šifrování:
+1. Každý DATA chunk je samostatně šifrován funkcí aes_encrypt()
+2. Šifrování přidává PKCS#7 padding (až 16 bajtů)
+3. Šifrovaná data jsou zasílána v DATA zprávách
+
+Proces dešifrování:
+1. Server přijímá DATA zprávy
+2. Extrahuje šifrovaná data z payloadu
+3. Dešifruje pomocí aes_decrypt() se stejným klíčem a IV
+4. Odstraňuje padding automaticky (EVP API)
+
+=== PRŮBĚH KOMUNIKACE ===
+
+Client -> Server:
+
+1. Klient načte soubor do paměti
+2. Vypočítá počet chunků na základě velikosti payloadu
+3. Odešle INIT zprávu s metadaty souboru
+4. Pro každý chunk:
+   - Načte data (max 973/989 bajtů)
+   - Zašifruje chunk pomocí AES
+   - Vybuduje DATA zprávu s CHUNK_ID
+   - Odešle jako ICMP Echo-Request
+   - Čeká na Echo-Reply
+   - Aplikuje timeout delay (-t parametr)
+5. Vypočítá SHA-256 hash původního souboru
+6. Odešle FINAL zprávu s hashem
+
+Server:
+
+1. Naslouchá na IPv4 a IPv6 raw socketech paralelně
+2. Po přijetí první validní INIT zprávy:
+   - Detekuje IP verzi (IPv4 nebo IPv6)
+   - Uzamkne se na tuto verzi
+   - Zavře druhý socket
+3. Parsuje INIT zprávu a extrahuje metadata
+4. Přijímá DATA zprávy:
+   - Kontroluje MAGIC number (ignoruje nevalidní packety)
+   - Extrahuje CHUNK_ID a šifrovaná data
+   - Dešifruje data
+   - Ukládá do mapy (chunk_id -> data)
+   - Ignoruje duplicitní chunks
+5. Po přijetí FINAL zprávy:
+   - Kontroluje, že všechny chunky byly přijaty
+   - Seřadí chunky podle ID
+   - Spojí data do jednoho bufferu
+   - Ořízne na očekávanou velikost (pokud poslední chunk měl padding)
+   - Vypočítá SHA-256 hash rekonstruovaných dat
+   - Porovná s očekávaným hashem
+   - Při shodě uloží soubor na disk
+   - Při neshodě hlásí chybu
+
+=== IPv4 vs IPv6 ROZDÍLY ===
+
+IPv4 (ICMP):
+- Socket: AF_INET, SOCK_RAW, IPPROTO_ICMP
+- Typ: ICMP_ECHO (8)
+- Hlavička IP: 20 bajtů
+- Hlavička ICMP: 8 bajtů (struct icmphdr)
+- Checksum: počítán pouze přes ICMP hlavičku a data
+- Data payload: 973 bajtů
+
+IPv6 (ICMPv6):
+- Socket: AF_INET6, SOCK_RAW, IPPROTO_ICMPV6
+- Typ: ICMP6_ECHO_REQUEST (128)
+- Hlavička IPv6: 40 bajtů
+- Hlavička ICMPv6: 8 bajtů (struct icmp6_hdr)
+- Checksum: počítán s pseudo-headerem (src, dst, délka, next_header)
+- Data payload: 989 bajtů
+
+Server automaticky podporuje obě verze a adaptuje se na první přijatou zprávu.
+
+=== LIMITY A VLASTNOSTI ===
+
+Podporované:
+ IPv4 a IPv6 dual-stack
+ DNS rezoluce hostnames
+ Šifrování AES-256-CBC
+ SHA-256 integritní kontrola
+ Soubory do 4 GiB
+ Automatická detekce IP verze na serveru
+ Ignorování duplicitních chunks
+ Konfigurovatelný inter-packet delay
