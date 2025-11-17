@@ -219,6 +219,12 @@ void ICMPClient::receive(const std::size_t bytes)
 	m_receive_buffer.resize(bytes);
 	const ssize_t bytes_received{ ::recvfrom(m_sockfd, m_receive_buffer.data(), m_receive_buffer.size(), 0, nullptr, nullptr) };
 	if (bytes_received <= 0) {
+		if (bytes_received == -1 && (errno == EAGAIN || errno == EWOULDBLOCK)) {
+			// timeout occurred, this is expected behavior with SO_RCVTIMEO
+			LOG_DEBUG("recvfrom timed out (no data available within timeout period)");
+			m_receive_buffer.clear();
+			return;
+		}
 		perror("error when receiving (recvfrom)");
 		exit(EXIT_FAILURE);
 	}
@@ -342,6 +348,11 @@ void ICMPClient::ping(const std::vector<std::byte> &data)
 
 		// We get back the IP header, 20 bytes (V4) or 40 bytes (V6) + ICMP/ICMPV6 header (8 bytes) + rest of our payload
 		this->receive(expected_bytes_to_receive);
+
+		// If receive buffer is empty, timeout occurred - continue waiting
+		if (m_receive_buffer.empty()) {
+			continue;
+		}
 
 		const auto end_time{ std::chrono::steady_clock::now() };
 		const auto duration{ std::chrono::duration_cast<std::chrono::duration<double, std::milli>>(end_time - start_time) };
