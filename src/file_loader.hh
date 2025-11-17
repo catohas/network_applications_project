@@ -12,10 +12,10 @@
 #include <vector>
 
 /**
- * @brief Loads and manages file data for chunked transmission.
+ * @brief Loads and manages file data for transmission.
  *
  * This class reads a file into memory and provides methods to retrieve
- * it in chunks suitable for ICMP packet payloads.
+ * it in chunks for ICMP packet payloads.
  */
 class FileLoader
 {
