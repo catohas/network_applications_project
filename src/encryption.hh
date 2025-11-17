@@ -42,7 +42,7 @@ inline std::vector<std::byte> derive_iv()
 }
 
 /**
- * @brief Gets the cached AES encryption key (singleton)
+ * @brief Gets the cached AES encryption key
  * @return Reference to the static 32-byte AES key
  */
 inline const std::vector<std::byte> &get_aes_key()
@@ -52,7 +52,7 @@ inline const std::vector<std::byte> &get_aes_key()
 }
 
 /**
- * @brief Gets the cached initialization vector (singleton)
+ * @brief Gets the cached initialization vector
  * @return Reference to the static 16-byte IV
  */
 inline const std::vector<std::byte> &get_iv()
