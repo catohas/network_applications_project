@@ -21,6 +21,7 @@
 	return hash;
 }
 
+// read 16-bit value from byte span, convert from network to host byte order
 [[nodiscard]] inline std::uint16_t read_uint16(const std::span<const std::byte> s)
 {
 	if (s.size() < sizeof(std::uint16_t)) {
@@ -31,6 +32,7 @@
 	return ntohs(val);
 }
 
+// read 32-bit value from byte span, convert from network to host byte order
 [[nodiscard]] inline std::uint32_t read_uint32(const std::span<const std::byte> s)
 {
 	if (s.size() < sizeof(std::uint32_t)) {
@@ -62,6 +64,7 @@ inline void append_bytes(std::vector<std::byte> &out, const std::uint8_t value)
 
 inline void append_bytes(std::vector<std::byte> &out, const std::uint16_t value)
 {
+	// convert to network byte order before appending
 	const std::uint16_t net_value{ htons(value) };
 	const auto *const ptr{ reinterpret_cast<const std::byte *>(&net_value) };
 	out.insert(out.end(), ptr, ptr + sizeof(net_value));
@@ -69,6 +72,7 @@ inline void append_bytes(std::vector<std::byte> &out, const std::uint16_t value)
 
 inline void append_bytes(std::vector<std::byte> &out, const std::uint32_t value)
 {
+	// convert to network byte order before appending
 	const std::uint32_t net_value{ htonl(value) };
 	const auto *const ptr{ reinterpret_cast<const std::byte *>(&net_value) };
 	out.insert(out.end(), ptr, ptr + sizeof(net_value));

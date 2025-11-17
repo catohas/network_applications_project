@@ -184,6 +184,7 @@ void ICMPServer::run()
 		receiver.process_packet(m_first_payload);
 	}
 
+	// adapt print frequency to avoid spam with large transfers
 	std::size_t print_step_size = 0;
 	const std::size_t expected_message_amount = receiver.get_expected_chunks() + 1; // +1 for final message
 	if (expected_message_amount <= 30) {

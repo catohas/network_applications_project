@@ -40,8 +40,7 @@ ICMPClient::ICMPClient(const std::string &hostname)
 		m_ipver = IPVersion::V6;
 
 		if (m_sockfd != -1) {
-			// connect the raw socket to the destination so the kernel
-			// picks the right source address before the first sendto()
+			// connect raw socket so kernel selects correct source address
 			if (::connect(m_sockfd, reinterpret_cast<const sockaddr *>(&m_sockaddr), sizeof(sockaddr_in6)) < 0) {
 				perror("connect() failed");
 				throw std::runtime_error("Failed to connect IPv6 raw socket");
@@ -74,7 +73,7 @@ ICMPClient::ICMPClient(const std::string &hostname)
 		std::uint8_t next_header;
 	} pseudo_hdr{};
 
-	// IPv6 pseudo-header, used only for checksum, never sent
+	// IPv6 pseudo-header required for checksum calculation, never transmitted
 	pseudo_hdr.src = src_addr;
 	pseudo_hdr.dst = dst_addr;
 	pseudo_hdr.length = htonl(static_cast<std::uint32_t>(sizeof(packet.header) + packet.payload.size()));
@@ -200,6 +199,7 @@ void ICMPClient::send(const void *data, const std::size_t size) const
 {
 	ssize_t result{ -1 };
 
+	// connected sockets use send, unconnected use sendto with explicit address
 	if (m_ipver == IPVersion::V6) {
 		result = ::send(m_sockfd, data, size, 0);
 	}
@@ -291,6 +291,7 @@ void ICMPClient::ping(const std::vector<std::byte> &data)
 	constexpr std::chrono::milliseconds timeout{ 2500ms };
 	const auto deadline{ std::chrono::steady_clock::now() + timeout };
 
+	// convert timeout to timeval structure for setsockopt
 	constexpr int total_ms{ timeout.count() };
 	constexpr int seconds{ total_ms / 1000 };
 	constexpr int useconds{ (total_ms - (seconds * 1000)) * 1000 };
@@ -351,7 +352,7 @@ void ICMPClient::ping(const std::vector<std::byte> &data)
 				struct PingPacket received_packet{};
 				const std::size_t payload_len{ expected_bytes_to_receive - IP_HEADER_SIZE - sizeof(struct icmphdr) };
 				received_packet.payload.resize(payload_len);
-				// skip IPv4 header, ICMP starts after IP_HEADER_SIZE bytes
+				// IPv4 raw socket includes IP header in received data, skip to ICMP
 				std::memcpy(&received_packet.header, &m_receive_buffer[IP_HEADER_SIZE], sizeof(struct icmphdr));
 				std::memcpy(received_packet.payload.data(), &m_receive_buffer[IP_HEADER_SIZE + sizeof(struct icmphdr)], payload_len);
 
@@ -366,7 +367,7 @@ void ICMPClient::ping(const std::vector<std::byte> &data)
 				struct V6_PingPacket received_packet{};
 				const std::size_t payload_len{ expected_bytes_to_receive - sizeof(struct icmp6_hdr) };
 				received_packet.payload.resize(payload_len);
-				// In the v4 version we offset by the IP header size, but here the v6 header does not get returned by recvfrom so we have v6 header + data
+				// kernel strips IPv6 header, packet starts with ICMPv6 header
 				std::memcpy(&received_packet.header, m_receive_buffer.data(), sizeof(struct icmp6_hdr));
 				std::memcpy(received_packet.payload.data(), m_receive_buffer.data() + sizeof(struct icmp6_hdr), payload_len);
 

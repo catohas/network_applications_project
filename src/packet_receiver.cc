@@ -160,7 +160,7 @@ namespace ServerSide
 			this->handle_error_state();
 		}
 
-		// chunks are indexed from 1 on the network, so here we subtract one
+		// convert 1-indexed network protocol to 0-indexed program logic
 		const std::uint32_t chunk_id{ raw_chunk_id - 1 };
 
 		if (m_expected_chunks != 0 && chunk_id >= m_expected_chunks) {
@@ -173,6 +173,7 @@ namespace ServerSide
 		// encrypted payload starts after MAGIC (4B) + TYPE (1B) + chunk_id (4B)
 		const std::vector payload(data_message.begin() + 9, data_message.end());
 
+		// try_emplace returns false on duplicate key, which we can ignore
 		const auto res{ m_chunk_map.try_emplace(chunk_id, std::move(aes_decrypt(payload))) };
 		if (!res.second) {
 			std::cout << "Duplicated chunk id: " << raw_chunk_id << " ignored\n";
@@ -206,6 +207,7 @@ namespace ServerSide
 		std::cout << "FINAL message received.\n";
 		std::cout << "Received " << m_chunk_map.size() << " file chunks.\n";
 
+		// reconstruct file by iterating chunks in order, detecting missing chunks
 		for (std::uint32_t i{ 0 }; i < m_expected_chunks; ++i) {
 			const auto it{ m_chunk_map.find(i) };
 			if (it == m_chunk_map.end()) {
@@ -219,7 +221,7 @@ namespace ServerSide
 			}
 		}
 
-		// truncate if last chunk had padding
+		// remove padding from last chunk if encryption added extra bytes
 		if (reconstructed.size() > m_expected_total_size) {
 			LOG_INFO(simple_format("truncating chunk with length: ", reconstructed.size(), " to: ", m_expected_total_size));
 			reconstructed.resize(m_expected_total_size);

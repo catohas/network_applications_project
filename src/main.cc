@@ -95,6 +95,7 @@ int main(const int argc, char **argv)
 		icmp_data_payload_size = ICMP6_DATA_PAYLOAD;
 	}
 
+	// ceil division, calculate number of chunks needed to fit entire file
 	const std::uint32_t file_chunk_amount{ static_cast<std::uint32_t>((file_size + icmp_data_payload_size - 1) / icmp_data_payload_size) };
 	LOG_INFO(simple_format("File data that will be sent per ICMP ping: ", icmp_data_payload_size));
 	LOG_INFO(simple_format("Amount of chunks to send: ", file_chunk_amount));
