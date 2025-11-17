@@ -337,7 +337,7 @@ void ICMPClient::ping(const std::vector<std::byte> &data)
 			exit(EXIT_FAILURE);
 		}
 
-		// We get back the IP header (20 bytes (V4) or 40 bytes (V6) + ICMP/ICMPV6 header (8 bytes) + rest of our payload
+		// We get back the IP header, 20 bytes (V4) or 40 bytes (V6) + ICMP/ICMPV6 header (8 bytes) + rest of our payload
 		this->receive(expected_bytes_to_receive);
 
 		const auto end_time{ std::chrono::steady_clock::now() };
