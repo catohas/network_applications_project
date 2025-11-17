@@ -17,7 +17,7 @@
 #include "file_rebuilder.hh"
 #include "logger.hh"
 
-// 0x15 0xA9 0x02 0x37 == 15A 902 37 => (ISA PROJEkT) ;)
+// 0x15 0xA9 0x02 0x37 == 15A 902 37 => (ISA PROJEKT) ;)
 constexpr std::array<std::byte, 4> magic_number{
 	std::byte{ 0x15 }, std::byte{ 0xA9 }, std::byte{ 0x02 }, std::byte{ 0x37 }
 };
