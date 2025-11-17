@@ -16,6 +16,7 @@
 #include <filesystem>
 
 // Bad replacement for std::format which did not seem to work on merlin
+// Source: https://stackoverflow.com/questions/55605588/create-a-string-with-delimeters-from-fold-expression
 template <typename... Args>
 std::string simple_format(Args &&... args)
 {
