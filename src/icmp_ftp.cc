@@ -45,11 +45,11 @@ namespace ClientSide
 	 * FILE_DATA will have the length of 1024B subtracted by
 	 * 14B (ethernet header), 20B (IP header), 8B (ICMP header),
 	 * 4B (MAGIC), (1B) Type, (4B) chunk id
-	 * so => 973B data payload (982B data payload total with aux info)
+	 * so => ~973B data payload (~982B data payload total with aux info) (the encryption of the data means it may vary slightly)
 	 */
 
 	/* DATA message: */
-	/* [ MAGIC (4B) | type=DATA (1B) | chunk_id (4B) | FILE_DATA (973B) ] */
+	/* [ MAGIC (4B) | type=DATA (1B) | chunk_id (4B) | FILE_DATA (~973B) ] */
 	[[nodiscard]] std::vector<std::byte> build_data_message(const std::uint32_t chunk_id, const std::vector<std::byte> &file_data)
 	{
 		std::vector<std::byte> buffer{};
