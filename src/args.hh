@@ -14,7 +14,7 @@ struct ParsedArgs
 {
 	std::filesystem::path filepath_to_send;
 	std::string hostname;
-	std::uint32_t usec_timeout{ 3000 };
+	std::uint32_t usec_timeout{ 4000 };
 	bool is_listening_server;
 	bool should_show_help_message;
 };
