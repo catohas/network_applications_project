@@ -46,9 +46,7 @@ ICMPClient::ICMPClient(const std::string &hostname)
 				perror("connect() failed");
 				throw std::runtime_error("Failed to connect IPv6 raw socket");
 			}
-			else {
-				LOG_INFO("Connected IPv6 raw socket to destination");
-			}
+			LOG_INFO("Connected IPv6 raw socket to destination");
 		}
 
 	}
@@ -97,7 +95,7 @@ ICMPClient::ICMPClient(const std::string &hostname)
 	append_bytes(buf, packet.payload.data(), packet.payload.size());
 
 	std::uint32_t sum{ 0 };
-	auto *data{ reinterpret_cast<const std::uint16_t *>(buf.data()) };
+	const auto *data{ reinterpret_cast<const std::uint16_t *>(buf.data()) };
 	const std::size_t num_words{ buf.size() / 2 };
 
 	for (std::size_t i{ 0 }; i < num_words; ++i) {
@@ -212,9 +210,7 @@ void ICMPClient::send(const void *data, const std::size_t size) const
 		perror("::send() / ::sendto() failed");
 		throw std::runtime_error(simple_format("failed to send packet to address: ", m_readable_hostname));
 	}
-	else {
-		LOG_INFO(simple_format("Sent ", result, " bytes to ", m_readable_hostname));
-	}
+	LOG_INFO(simple_format("Sent ", result, " bytes to ", m_readable_hostname));
 }
 
 void ICMPClient::receive(const std::size_t bytes)
@@ -227,33 +223,6 @@ void ICMPClient::receive(const std::size_t bytes)
 	}
 	m_receive_buffer.resize(static_cast<std::size_t>(bytes_received));
 }
-
-/*[[nodiscard]] bool ICMPClient::check_reply(
-    const PingPacket& sent,
-    const PingPacket& received,
-    int expected_id,
-    uint16_t expected_seq) noexcept
-{
-    if (received.header.type != ICMP_ECHOREPLY) {
-        return false;
-    }
-    if (received.header.code != 0) {
-        return false;
-    }
-    if (received.header.un.echo.id != expected_id) {
-        return false;
-    }
-    if (ntohs(received.header.un.echo.sequence) != expected_seq) {
-        return false;
-    }
-    if (std::memcmp(sent.payload.data(),
-                    received.payload.data(),
-                    icmp_payload_size) != 0)
-    {
-        return false;
-    }
-    return true;
-}*/
 
 [[nodiscard]] bool ICMPClient::check_v4_reply(const PingPacket &sent, const PingPacket &received)
 {
@@ -387,13 +356,10 @@ void ICMPClient::ping(const std::vector<std::byte> &data)
 					std::cout << "received reply from: " << m_readable_hostname << " time " << duration.count() << "ms\n";
 					return;
 				}
-				else {
-					std::cout << "received unrelated message, containing " << m_receive_buffer.size() << " bytes with response id " << received_packet.header.un.echo.id << '\n';
-					return;
-				}
-
+				std::cout << "received unrelated message, containing " << m_receive_buffer.size() << " bytes with response id " << received_packet.header.un.echo.id << '\n';
+				return;
 			}
-			else if (m_ipver == IPVersion::V6) {
+			if (m_ipver == IPVersion::V6) {
 				struct V6_PingPacket received_packet{};
 				const std::size_t payload_len{ expected_bytes_to_receive - sizeof(struct icmp6_hdr) };
 				received_packet.payload.resize(payload_len);
@@ -405,60 +371,13 @@ void ICMPClient::ping(const std::vector<std::byte> &data)
 					std::cout << "received reply from: " << m_readable_hostname << " time " << duration.count() << "ms\n";
 					return;
 				}
-				else {
-					std::cout << "received unrelated message, containing " << m_receive_buffer.size() << " bytes with response id " << received_packet.header.icmp6_id << '\n';
-					return;
-				}
+				std::cout << "received unrelated message, containing " << m_receive_buffer.size() << " bytes with response id " << received_packet.header.icmp6_id << '\n';
+				return;
 			}
 
-			//struct PingPacket received_packet{};
-
-			//const std::size_t payload_len{ expected_bytes_to_receive - IP_HEADER_SIZE - sizeof(struct icmphdr) };
-			//received_packet.payload.resize(payload_len);
-
-			//std::memcpy(&ip_header, m_receive_buffer.data(), sizeof(struct iphdr));
-
-			//std::memcpy(&received_packet.header, &m_receive_buffer[IP_HEADER_SIZE], sizeof(struct icmphdr));
-			//std::memcpy(received_packet.payload.data(), &m_receive_buffer[IP_HEADER_SIZE + sizeof(struct icmphdr)], payload_len);
-
-			/*std::uint16_t reply_id  = result.header.un.echo.id;
-			std::uint16_t reply_seq = ntohs(result.header.un.echo.sequence);*/
-
-			/*if (result.header.type == ICMP_ECHOREPLY &&
-			    result.header.code == 0 &&
-			    reply_id == getpid() &&
-			    reply_seq == m_sequence_num)
-			{
-			    std::cout << "received reply from: " << address
-			              << " time " << duration.count() << "ms\n";
-			    std::cout << "seq id of reply " << reply_seq << '\n';
-			    return;
-			}
-			else {
-			    continue;
-			}*/
-
-			/*
-			if (ICMPClient::check_reply(sent_packet, received_packet)) {
-			    //std::cout << "received_packet.header.un.frag.mtu: " << ntohs(received_packet.header.un.frag.mtu) << '\n';
-			    //std::cout << "received_packet.header.un.echo.id: " << ntohs(received_packet.header.un.echo.id) << '\n';
-			    std::cout << "received_packet.header.un.echo.sequence: " << ntohs(received_packet.header.un.echo.sequence) << '\n';
-
-			    //std::cout << "received reply from: " << address << " time " << duration.count() << "ms\n";
-			    std::cout << "received reply from: " << m_readable_hostname << " time " << duration.count() << "ms\n";
-
-			    //std::cout << "seq id of reply " << ntohs(result.header.un.echo.sequence) << '\n';
-			    return;
-			}
-			else {
-			    std::cout << "received unrelated message, containing " << m_receive_buffer.size() << " bytes with response id " << received_packet.header.un.echo.id << '\n';
-			    return;
-			}
-			*/
 		}
 	}
 
-	//std::cout << "ping to address " << address << " timed out, failed to receive response after " << timeout.count() << "ms\n";
 	std::cout << "ping to address " << m_readable_hostname << " timed out, failed to receive response after " << timeout.count() << "ms\n";
 }
 
