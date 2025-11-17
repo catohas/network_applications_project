@@ -64,19 +64,21 @@ void ICMPServer::listen_ipv4()
 				&addr_len
 				) };
 
-		if (bytes_received <= 0)
+		if (bytes_received <= 0) {
 			continue;
-		if (static_cast<std::size_t>(bytes_received) < IP_HEADER_SIZE + sizeof(struct icmphdr))
+		}
+		if (static_cast<std::size_t>(bytes_received) < IP_HEADER_SIZE + sizeof(struct icmphdr)) {
 			continue;
+		}
 
 		const auto *icmp_req{ reinterpret_cast<struct icmphdr *>(buffer.data() + IP_HEADER_SIZE) };
 
 		if (icmp_req->type == ICMP_ECHO) {
-			const std::size_t payload_len{ bytes_received - IP_HEADER_SIZE - sizeof(struct icmphdr) };
+			const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
 
 			std::vector payload(
-					buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr),
-					buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr) + payload_len
+					buffer.begin() + static_cast<std::ptrdiff_t>(IP_HEADER_SIZE + sizeof(struct icmphdr)),
+					buffer.begin() + static_cast<std::ptrdiff_t>(IP_HEADER_SIZE + sizeof(struct icmphdr) + payload_len)
 					);
 
 			if (!m_active_set.exchange(true)) {
@@ -107,19 +109,21 @@ void ICMPServer::listen_ipv6()
 				&addr_len
 				) };
 
-		if (bytes_received <= 0)
+		if (bytes_received <= 0) {
 			continue;
-		if (static_cast<std::size_t>(bytes_received) < sizeof(struct icmp6_hdr))
+		}
+		if (static_cast<std::size_t>(bytes_received) < sizeof(struct icmp6_hdr)) {
 			continue;
+		}
 
 		const auto *icmp6_req{ reinterpret_cast<struct icmp6_hdr *>(buffer.data()) };
 
 		if (icmp6_req->icmp6_type == ICMP6_ECHO_REQUEST) {
-			const std::size_t payload_len{ bytes_received - sizeof(struct icmp6_hdr) };
+			const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - sizeof(struct icmp6_hdr) };
 
 			std::vector payload(
-					buffer.begin() + sizeof(*icmp6_req),
-					buffer.begin() + sizeof(*icmp6_req) + payload_len
+					buffer.begin() + static_cast<std::ptrdiff_t>(sizeof(*icmp6_req)),
+					buffer.begin() + static_cast<std::ptrdiff_t>(sizeof(*icmp6_req) + payload_len)
 					);
 
 			if (!m_active_set.exchange(true)) {
@@ -136,12 +140,14 @@ void ICMPServer::listen_ipv6()
 
 void ICMPServer::run()
 {
-	std::thread t4{};
-	std::thread t6{};
-	if (m_sockfd_v4 >= 0)
-		t4 = std::thread(&ICMPServer::listen_ipv4, this);
-	if (m_sockfd_v6 >= 0)
-		t6 = std::thread(&ICMPServer::listen_ipv6, this);
+	std::thread ipv4_thread{};
+	std::thread ipv6_thread{};
+	if (m_sockfd_v4 >= 0) {
+		ipv4_thread = std::thread(&ICMPServer::listen_ipv4, this);
+	}
+	if (m_sockfd_v6 >= 0) {
+		ipv6_thread = std::thread(&ICMPServer::listen_ipv6, this);
+	}
 
 	while (!m_active_set.load()) {
 		std::this_thread::sleep_for(std::chrono::milliseconds(100));
@@ -163,10 +169,12 @@ void ICMPServer::run()
 		m_sockfd_v4 = -1;
 	}
 
-	if (t4.joinable())
-		t4.join();
-	if (t6.joinable())
-		t6.join();
+	if (ipv4_thread.joinable()) {
+		ipv4_thread.join();
+	}
+	if (ipv6_thread.joinable()) {
+		ipv6_thread.join();
+	}
 
 	class ServerSide::Receiver receiver{};
 	if (m_first_payload_ready.load() && !m_first_payload.empty()) {
@@ -230,38 +238,38 @@ void ICMPServer::run()
 							<< ") (" << current_icmp_msg_id << '/' << expected_message_amount << ")\n";
 				}
 
-				const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
-				std::vector payload(
-						buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr),
-						buffer.begin() + IP_HEADER_SIZE + sizeof(struct icmphdr) + payload_len
-						);
+			const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
+			std::vector payload(
+					buffer.begin() + static_cast<std::ptrdiff_t>(IP_HEADER_SIZE + sizeof(struct icmphdr)),
+					buffer.begin() + static_cast<std::ptrdiff_t>(IP_HEADER_SIZE + sizeof(struct icmphdr) + payload_len)
+					);
 
-				receiver.process_packet(payload);
-			}
-
+			receiver.process_packet(payload);
 		}
-		else if (m_active_family == AF_INET6) {
 
-			if (static_cast<std::size_t>(bytes_received) < sizeof(struct icmp6_hdr)) {
-				std::cerr << "Too short for IPv6 ICMP\n";
-				continue;
+	}
+	if (m_active_family == AF_INET6) {
+
+		if (static_cast<std::size_t>(bytes_received) < sizeof(struct icmp6_hdr)) {
+			std::cerr << "Too short for IPv6 ICMP\n";
+			continue;
+		}
+
+		const auto *icmp6_req{ reinterpret_cast<struct icmp6_hdr *>(buffer.data()) };
+
+		if (icmp6_req->icmp6_type == ICMP6_ECHO_REQUEST) {
+
+			if (current_icmp_msg_id % print_step_size == 0) {
+				std::cout << "IPv6 echo received (" << bytes_received << "B) (payload length="
+						<< (bytes_received - sizeof(*icmp6_req))
+						<< ") (" << current_icmp_msg_id << '/' << expected_message_amount << ")\n";
 			}
 
-			const auto *icmp6_req{ reinterpret_cast<struct icmp6_hdr *>(buffer.data()) };
-
-			if (icmp6_req->icmp6_type == ICMP6_ECHO_REQUEST) {
-
-				if (current_icmp_msg_id % print_step_size == 0) {
-					std::cout << "IPv6 echo received (" << bytes_received << "B) (payload length="
-							<< (bytes_received - sizeof(*icmp6_req))
-							<< ") (" << current_icmp_msg_id << '/' << expected_message_amount << ")\n";
-				}
-
-				const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - sizeof(struct icmp6_hdr) };
-				std::vector payload(
-						buffer.begin() + sizeof(struct icmp6_hdr),
-						buffer.begin() + sizeof(struct icmp6_hdr) + payload_len
-						);
+			const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - sizeof(struct icmp6_hdr) };
+			std::vector payload(
+					buffer.begin() + static_cast<std::ptrdiff_t>(sizeof(struct icmp6_hdr)),
+					buffer.begin() + static_cast<std::ptrdiff_t>(sizeof(struct icmp6_hdr) + payload_len)
+					);
 
 				receiver.process_packet(payload);
 			}
@@ -277,114 +285,11 @@ void ICMPServer::run()
 
 ICMPServer::~ICMPServer()
 {
-	if (m_sockfd_v4 >= 0)
+	if (m_sockfd_v4 >= 0) {
 		::close(m_sockfd_v4);
-	if (m_sockfd_v6 >= 0)
+	}
+	if (m_sockfd_v6 >= 0) {
 		::close(m_sockfd_v6);
+	}
 	std::cout << "ICMP server stopped.\n";
 }
-
-/*
-[[noreturn]] void ICMPServer::run() const
-{
-    struct sockaddr_in sender_addr{};
-    socklen_t addr_len{ sizeof(sender_addr) };
-
-    // filename should also be transported
-    class FileRebuilder file_rebuilder{ "received.txt" };
-
-    // and file size also, hardcoded for testing
-    std::size_t expected_pings_to_receive{ 11 };
-
-    while (expected_pings_to_receive > 0) {
-
-        std::vector<std::byte> buffer(PACKET_SIZE);
-
-        const ssize_t bytes_received{ ::recvfrom(m_sockfd, buffer.data(), buffer.size(), 0, reinterpret_cast<struct sockaddr*>(&sender_addr), &addr_len) };
-
-        if (bytes_received <= 0) continue;
-
-        if (static_cast<std::size_t>(bytes_received) < IP_HEADER_SIZE + sizeof(struct icmphdr)) {
-            std::cerr << "received less bytes than ip header and icmp header combined, ignoring...\n";
-            continue;
-        }
-
-        const auto *icmp_req{ reinterpret_cast<struct icmphdr*>(buffer.data() + IP_HEADER_SIZE) };
-
-        if (icmp_req->type == ICMP_ECHO) {
-            std::cout << "Received ICMP echo request from " << inet_ntoa(sender_addr.sin_addr) << '\n';
-
-            const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
-            //std::vector<std::byte> icmp_payload_data(payload_len);
-            // std::memcpy(icmp_payload_data.data(), buffer.data() + IP_HEADER_SIZE + sizeof(struct icmphdr), payload_len);
-
-            LOG_DEBUG(simple_format("payload_len is: ", payload_len));
-            LOG_DEBUG("first bytes of received payload: ");
-            for (std::size_t i{ 0 }; i < 5; ++i) {
-                std::cout << static_cast<const char>(*(buffer.data() + IP_HEADER_SIZE + sizeof(struct icmphdr) + i)) << ' ';
-            }
-            std::cout << " ...\n";
-
-            // wonky way of removing ip and icmp headers
-            for (std::size_t i{ 0 }; i < IP_HEADER_SIZE+sizeof(struct icmphdr); ++i) {
-                buffer.erase(buffer.begin());
-            }
-
-            // get rid of zero bytes preallocated by the way buffer is initialized
-            while (!buffer.empty() && buffer[buffer.size()-1] == static_cast<std::byte>(0)) {
-                buffer.pop_back();
-            }
-
-            file_rebuilder.add_bytes(buffer);
-            --expected_pings_to_receive;
-
-            //file_rebuilder.save_file();
-            //exit(EXIT_SUCCESS);
-
-            // here was a comment
-            // here was a comment
-            // here was a comment
-
-            const std::size_t payload_len{ static_cast<std::size_t>(bytes_received) - IP_HEADER_SIZE - sizeof(struct icmphdr) };
-            struct PingPacket reply{ payload_len };
-
-            reply.header.type = ICMP_ECHOREPLY;
-            reply.header.code = 0;
-            reply.header.un.echo.id = icmp_req->un.echo.id;
-            reply.header.un.echo.sequence = icmp_req->un.echo.sequence;
-            //reply.header.un.echo.sequence = htons(ntohs(icmp_req->un.echo.sequence)+10);
-            //reply.header.un.echo.sequence = htons(999);
-
-            std::memcpy(reply.payload.data(), buffer.data() + IP_HEADER_SIZE + sizeof(struct icmphdr), payload_len);
-
-            const std::size_t reply_size{ sizeof(struct icmphdr) + payload_len };
-
-            std::vector<std::byte> out_buffer(reply_size);
-            std::memcpy(out_buffer.data(), &reply.header, sizeof(struct icmphdr));
-            std::memcpy(out_buffer.data() + sizeof(struct icmphdr), reply.payload.data(), payload_len);
-
-            auto *icmp_hdr { reinterpret_cast<struct icmphdr*>(out_buffer.data()) };
-            icmp_hdr->checksum = 0;
-            icmp_hdr->checksum = calculate_v4_checksum(out_buffer.data(), reply_size);
-
-            const ssize_t bytes_sent{ ::sendto(m_sockfd, out_buffer.data(), reply_size, 0,
-                                reinterpret_cast<struct sockaddr*>(&sender_addr), sizeof(sender_addr)) };
-
-            if (bytes_sent < 0) {
-                perror("sendto");
-            }
-            else {
-                std::cout << "Sent ICMP echo reply to " << inet_ntoa(sender_addr.sin_addr) << "\n";
-            }
-            // here was a comment
-            // here was a comment
-            // here was a comment
-
-        }
-    }
-
-    file_rebuilder.save_file();
-    std::cout << "saved file, exiting...\n";
-    exit(EXIT_SUCCESS);
-}
-*/
