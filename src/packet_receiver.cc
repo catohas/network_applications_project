@@ -170,6 +170,7 @@ namespace ServerSide
 			this->handle_error_state();
 		}
 
+		// encrypted payload starts after MAGIC (4B) + TYPE (1B) + chunk_id (4B)
 		const std::vector payload(data_message.begin() + 9, data_message.end());
 
 		const auto res{ m_chunk_map.try_emplace(chunk_id, std::move(aes_decrypt(payload))) };
@@ -193,6 +194,7 @@ namespace ServerSide
 			this->handle_error_state();
 		}
 
+		// store expected SHA256 (32B) for later comparison
 		m_expected_sha.assign(final_message.begin() + 5, final_message.begin() + 37);
 
 		// rebuild file from ordered chunks
@@ -212,6 +214,7 @@ namespace ServerSide
 				this->handle_error_state();
 			}
 			else {
+				// append chunk in order, duplicates are ignored earlier
 				reconstructed.insert(reconstructed.end(), it->second.begin(), it->second.end());
 			}
 		}
@@ -222,6 +225,7 @@ namespace ServerSide
 			reconstructed.resize(m_expected_total_size);
 		}
 
+		// verify integrity before giving data to FileRebuilder
 		if (std::ranges::equal(m_expected_sha, sha256_bytes(reconstructed))) {
 			m_rebuilder->add_bytes(reconstructed);
 			std::cout << "File received OK\n";

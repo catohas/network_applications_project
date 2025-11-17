@@ -81,6 +81,7 @@ void ICMPServer::listen_ipv4()
 					buffer.begin() + static_cast<std::ptrdiff_t>(IP_HEADER_SIZE + sizeof(struct icmphdr) + payload_len)
 					);
 
+			// first valid echo request wins, mark this socket as active and save its payload
 			if (!m_active_set.exchange(true)) {
 				m_active_sock = m_sockfd_v4;
 				m_active_family = AF_INET;
@@ -126,6 +127,7 @@ void ICMPServer::listen_ipv6()
 					buffer.begin() + static_cast<std::ptrdiff_t>(sizeof(*icmp6_req) + payload_len)
 					);
 
+			// first valid echo request wins, mark this socket as active and save its payload
 			if (!m_active_set.exchange(true)) {
 				m_active_sock = m_sockfd_v6;
 				m_active_family = AF_INET6;
@@ -149,6 +151,7 @@ void ICMPServer::run()
 		ipv6_thread = std::thread(&ICMPServer::listen_ipv6, this);
 	}
 
+	// wait for either listener to receive the first valid packet
 	while (!m_active_set.load()) {
 		std::this_thread::sleep_for(std::chrono::milliseconds(100));
 	}

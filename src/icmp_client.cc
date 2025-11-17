@@ -74,6 +74,7 @@ ICMPClient::ICMPClient(const std::string &hostname)
 		std::uint8_t next_header;
 	} pseudo_hdr{};
 
+	// IPv6 pseudo-header, used only for checksum, never sent
 	pseudo_hdr.src = src_addr;
 	pseudo_hdr.dst = dst_addr;
 	pseudo_hdr.length = htonl(static_cast<std::uint32_t>(sizeof(packet.header) + packet.payload.size()));
@@ -315,6 +316,7 @@ void ICMPClient::ping(const std::vector<std::byte> &data)
 	else if (m_ipver == IPVersion::V6) {
 		const struct V6_PingPacket packet{ this->build_icmp6_packet(data, reinterpret_cast<const struct sockaddr_in6 *>(&m_sockaddr)->sin6_addr) };
 		std::vector<std::byte> data_to_send(sizeof(struct icmp6_hdr) + packet.payload.size());
+		// ICMPv6 header + custom data payload, IPv6 header is added by the kernel
 		std::memcpy(data_to_send.data(), &packet.header, sizeof(struct icmp6_hdr));
 		std::memcpy(data_to_send.data() + sizeof(struct icmp6_hdr), packet.payload.data(), packet.payload.size());
 		this->send(data_to_send.data(), data_to_send.size());
@@ -349,6 +351,7 @@ void ICMPClient::ping(const std::vector<std::byte> &data)
 				struct PingPacket received_packet{};
 				const std::size_t payload_len{ expected_bytes_to_receive - IP_HEADER_SIZE - sizeof(struct icmphdr) };
 				received_packet.payload.resize(payload_len);
+				// skip IPv4 header, ICMP starts after IP_HEADER_SIZE bytes
 				std::memcpy(&received_packet.header, &m_receive_buffer[IP_HEADER_SIZE], sizeof(struct icmphdr));
 				std::memcpy(received_packet.payload.data(), &m_receive_buffer[IP_HEADER_SIZE + sizeof(struct icmphdr)], payload_len);
 
