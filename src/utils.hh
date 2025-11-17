@@ -14,8 +14,6 @@
 #include <openssl/sha.h>
 #include <cstring>
 
-#include "logger.hh"
-
 [[nodiscard]] inline std::vector<std::byte> sha256_bytes(const std::vector<std::byte> &data)
 {
 	std::vector<std::byte> hash(SHA256_DIGEST_LENGTH);
@@ -41,22 +39,6 @@
 	std::uint32_t val{};
 	std::memcpy(&val, s.data(), sizeof(val));
 	return ntohl(val);
-}
-
-inline void print_buffer(const std::vector<std::byte> &buffer)
-{
-	LOG_DEBUG(simple_format("buffer size: ", buffer.size()));
-
-	std::ios old_cout_state(nullptr);
-	old_cout_state.copyfmt(std::cout);
-
-	std::cout << std::hex << std::uppercase << std::setfill('0');
-	for (const auto &byte : buffer) {
-		std::cout << "0x" << std::setw(2) << static_cast<int>(byte) << ' ';
-	}
-	std::cout << std::dec << '\n';
-
-	std::cout.copyfmt(old_cout_state);
 }
 
 template <typename T>
